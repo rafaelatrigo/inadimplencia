@@ -209,7 +209,7 @@ table.cmp{font-size:13px}
 table.cmp td.wrap{min-width:180px;max-width:320px}
 /* ---- modo apresentação (visual do portal do conselho) ---- */
 #apres{position:fixed;inset:0;z-index:100;background:#e9e5de}
-#apStage{position:absolute;left:50%;top:50%;width:1366px;height:768px;transform-origin:center center}
+#apStage{position:absolute;left:50%;top:50%;width:var(--slw,1366px);height:768px;transform-origin:center center}
 #apCtl{position:fixed;right:18px;bottom:16px;display:flex;gap:6px;align-items:center;opacity:0;transition:opacity .25s;z-index:101}
 #apCtl.on,#apCtl:hover{opacity:1}
 #apCtl button,#apCtl span{background:#fff;color:#004236;border:1.5px solid rgba(10,31,24,.1);border-radius:999px;padding:6px 14px;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
@@ -226,7 +226,7 @@ table.cmp td.wrap{min-width:180px;max-width:320px}
 #apMenu button.on{font-weight:700;color:var(--brand)}
 .sl,.sl *{box-sizing:border-box}
 .sl{--vd:#004236;--tx:#0a1f18;--t2:#50615b;--mu:#7d8b86;--cu:#a67c52;--cu2:#d6b08d;--bege:#f3efe9;--ln:rgba(10,31,24,.07);--ln2:rgba(10,31,24,.12);--up:#b3261e;--dn:#1f7a4d;
-  position:relative;width:1366px;height:768px;background:#fff;color:var(--tx);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;padding:38px 40px 40px;overflow:hidden;font-size:14px;line-height:1.45}
+  position:relative;width:var(--slw,1366px);height:768px;background:#fff;color:var(--tx);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;padding:38px 40px 40px;overflow:hidden;font-size:14px;line-height:1.45}
 .sl-pf{font-family:"Playfair Display",Georgia,"Times New Roman",serif}
 .sl-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px}
 .sl-pill{font-size:11px;font-weight:900;color:var(--cu);background:rgba(166,124,82,.08);border-radius:999px;padding:7px 12px;white-space:nowrap}
@@ -271,7 +271,7 @@ table.cmp td.wrap{min-width:180px;max-width:320px}
 .sl-t tr.tot td{font-weight:800;border-top:1.5px solid var(--tx);border-bottom:0}
 .sl-t small{display:block;color:var(--mu);font-size:11px}
 .sl-t .up{color:var(--up);font-weight:700}.sl-t .dn{color:var(--dn);font-weight:700}
-.sl-tc{table-layout:fixed}.sl-tc td.st{font-size:12px;color:var(--t2);white-space:normal;line-height:1.35}
+.sl-tc{table-layout:fixed}.sl-tc td.st{font-size:12px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sl-nota{font-size:11px;color:var(--mu);margin-top:8px}
 .sl-capa{display:flex;flex-direction:column;justify-content:center;padding:0 110px;background:#f9f7f4}
 .sl-capa .k{font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--cu)}
@@ -1072,7 +1072,7 @@ function montarSlides(){
   const sem=D.semanal.map(s=>st.emps.reduce((x,e)=>x+(s.valores[e]||0),0)), mxS=Math.max(...sem), i4=sem.length-5;
   S.push(`<div class="sl">${topo("Evolução Semanal do Saldo em Cobrança")}
     <div class="sl-kpis" style="grid-template-columns:repeat(4,1fr)">${K("Semana atual",mk(sa),vC.t,{dest:true,c:vC.c})}${K("Semana anterior",mk(sb),dB)}${K("Há 4 semanas",i4>=0?mk(sem[i4]):"—",i4>=0?fmtD(D.semanal[i4].data):"")}${K("Maior saldo da série",mk(mxS),fmtD(D.semanal[sem.indexOf(mxS)].data))}</div>
-    ${P("Saldo em cobrança por semana","Valores em R$ mil",linhaSemS(1240,392))}</div>`);
+    ${P("Saldo em cobrança por semana","Valores em R$ mil",linhaSemS(APW-126,392))}</div>`);
   // 6. aging + tipo
   const fa=FAIXAS.map(([n,f])=>{const x=a.filter(t=>!t.subjudice&&f(t)), y=b.filter(t=>!t.subjudice&&f(t)); return {n,a:soma(x),b:soma(y),q:x.length};});
   const tipos=[...new Set([...a.map(t=>t.tc),...b.map(t=>t.tc)])].map(tc=>({tc,a:soma(a.filter(t=>t.tc===tc)),b:soma(b.filter(t=>t.tc===tc)),q:a.filter(t=>t.tc===tc).length})).filter(l=>l.a||l.b).sort((p,q)=>q.a-p.a);
@@ -1088,21 +1088,28 @@ function montarSlides(){
   S.push(`<div class="sl">${topo("Maiores Clientes Inadimplentes")}
     ${P(`${Ct.length} maiores saldos`,`${pc(s10,sa)} do saldo em cobrança · ${C.length} clientes no total`,`<table class="sl-t sl-tc"><colgroup><col style="width:34px"><col style="width:300px"><col style="width:120px"><col style="width:120px"><col style="width:70px"><col style="width:90px"><col></colgroup>
       <thead><tr><th>#</th><th class="l">Cliente</th><th>Saldo</th><th>${dB}</th><th>Títulos</th><th>Atraso</th><th class="l">Último status da cobrança</th></tr></thead><tbody>
-      ${Ct.map((o,i)=>`<tr><td>${i+1}</td><td class="l"><b>${esc(o.nome)}</b><small>${esc([...o.emp].map(nomeE).join(", "))}</small></td><td class="b">${mk(o.v)}</td><td>${o.vb?mk(o.vb):"novo"}</td><td>${o.tit.length}</td><td>${o.at} dias</td><td class="l st">${o.s?`<b>${fmtD(o.s.data)}</b> · ${esc(o.s.texto.length>120?o.s.texto.slice(0,117)+"…":o.s.texto)}`:"—"}</td></tr>`).join("")}</tbody></table>`)}</div>`);
+      ${Ct.map((o,i)=>`<tr><td>${i+1}</td><td class="l"><b>${esc(o.nome)}</b><small>${esc([...o.emp].map(nomeE).join(", "))}</small></td><td class="b">${mk(o.v)}</td><td>${o.vb?mk(o.vb):"novo"}</td><td>${o.tit.length}</td><td>${o.at} dias</td><td class="l st" title="${o.s?esc(o.s.texto):""}">${o.s?`<b>${fmtD(o.s.data)}</b> · ${esc(o.s.texto)}`:"—"}</td></tr>`).join("")}</tbody></table>`)}</div>`);
   return S;
 }
 function emTrat(qual){ const r=((D.em_tratamento||{})[qual]); if(!r) return null; const o={total:0,n:0,status:{}};
   Object.entries(r.por_empresa||{}).forEach(([e,v])=>{ if(!st.emps.includes(e)) return; o.total+=v.total; o.n+=v.n;
     Object.entries(v.status).forEach(([k,x])=>{o.status[k]=(o.status[k]||0)+x.total;}); }); return o; }
-function escalaSlides(){ const box=$("apStage"); if(!box) return; const k=Math.min(window.innerWidth/1366,window.innerHeight/768); box.style.transform=`translate(-50%,-50%) scale(${k})`; }
+let APW=1366;
+function escalaSlides(){ const box=$("apStage"); if(!box) return;
+  // a largura do slide acompanha a proporção da tela (sem faixas nas laterais); altura fixa de 768
+  const w=Math.max(1366,Math.round(768*window.innerWidth/window.innerHeight)), mudou=w!==APW; APW=w;
+  box.style.setProperty("--slw",w+"px"); const k=Math.min(window.innerWidth/w,window.innerHeight/768); box.style.transform=`translate(-50%,-50%) scale(${k})`;
+  if(mudou&&!$("apres").classList.contains("hidden")&&D){ const t=chaveSlide(); SLIDES=montarSlides(); irSlide(achaSlide(t)); } }
+const chaveSlide=()=>{ const t=$("apStage").querySelector(".sl-tit"); return t?t.textContent:"capa"; };
+const achaSlide=t=>{ if(t==="capa") return 0; const i=SLIDES.findIndex(x=>x.includes(`<div class="sl-tit">${t}</div>`)); return i<0?Math.min(SLIDE,SLIDES.length-1):i; };
 function irSlide(i){ SLIDE=Math.max(0,Math.min(SLIDES.length-1,i)); $("apStage").innerHTML=SLIDES[SLIDE]; const n=$("apStage").querySelector(".sl-n"); if(n) n.textContent=`${SLIDE+1}/${SLIDES.length}`; $("apCont").textContent=`${SLIDE+1} / ${SLIDES.length}`; }
 function abrirApres(){
-  SLIDES=montarSlides(); montarFil(); $("apres").classList.remove("hidden"); document.body.style.overflow="hidden"; escalaSlides(); irSlide(0);
+  $("apres").classList.remove("hidden"); document.body.style.overflow="hidden"; escalaSlides(); SLIDES=montarSlides(); montarFil(); irSlide(0);
   try{ document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{}); }catch(e){}
 }
 function fecharApres(){ $("apres").classList.add("hidden"); document.body.style.overflow=""; try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} }
-function imprimirApres(){ $("apPrint").innerHTML=SLIDES.map((s,i)=>`<div class="ap-pg">${s.replace('<span class="sl-n"></span>',`<span class="sl-n">${i+1}/${SLIDES.length}</span>`)}</div>`).join(""); setTimeout(()=>window.print(),400); }
-function filtroApres(emps,reabrir){ st.emps=emps; salvar(); listaEmp(); render(); if(reabrir){ SLIDES=montarSlides(); irSlide(SLIDE); } montarFil(); }
+function imprimirApres(){ const w0=APW; APW=1366; const PS=montarSlides(); APW=w0; $("apPrint").innerHTML=PS.map((s,i)=>`<div class="ap-pg">${s.replace('<span class="sl-n"></span>',`<span class="sl-n">${i+1}/${PS.length}</span>`)}</div>`).join(""); setTimeout(()=>window.print(),400); }
+function filtroApres(emps,reabrir){ const t=reabrir?chaveSlide():null; st.emps=emps; salvar(); listaEmp(); render(); if(reabrir){ SLIDES=montarSlides(); irSlide(achaSlide(t)); } montarFil(); }
 function montarFil(){ const o=EMPS(), todos=st.emps.length===o.length;
   $("apFil").innerHTML=`<button type="button" class="${todos?"on":""}" data-i="-1" title="Tecla 0">Consolidado</button>`+o.map((e,i)=>`<button type="button" class="${!todos&&st.emps.length===1&&st.emps[0]===e?"on":""}" data-i="${i}" title="Tecla ${i+1}">${esc(nomeE(e))}</button>`).join("");
   $("apFil").querySelectorAll("button").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); const i=+b.dataset.i; filtroApres(i<0?[...o]:[o[i]],true);}); }
