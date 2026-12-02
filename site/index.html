@@ -215,6 +215,15 @@ table.cmp td.wrap{min-width:180px;max-width:320px}
 #apCtl button,#apCtl span{background:#fff;color:#004236;border:1.5px solid rgba(10,31,24,.1);border-radius:999px;padding:6px 14px;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
 #apCtl span{cursor:default;color:#50615b}
 #apPrint{display:none}
+#apFil{display:flex;gap:4px;background:#fff;border:1.5px solid rgba(10,31,24,.1);border-radius:999px;padding:3px;margin-right:6px}
+#apCtl #apFil button{border:0;padding:5px 12px}
+#apCtl #apFil button.on{background:#004236;color:#fff}
+.apwrap{position:relative;display:inline-block}
+#apMenu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:6px;min-width:250px}
+#apMenu .t{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);padding:6px 10px 4px}
+#apMenu button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:transparent;color:var(--text);font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;cursor:pointer}
+#apMenu button:hover{background:var(--surface-2)}
+#apMenu button.on{font-weight:700;color:var(--brand)}
 .sl,.sl *{box-sizing:border-box}
 .sl{--vd:#004236;--tx:#0a1f18;--t2:#50615b;--mu:#7d8b86;--cu:#a67c52;--cu2:#d6b08d;--bege:#f3efe9;--ln:rgba(10,31,24,.07);--ln2:rgba(10,31,24,.12);--up:#b3261e;--dn:#1f7a4d;
   position:relative;width:1366px;height:768px;background:#fff;color:var(--tx);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;padding:38px 40px 40px;overflow:hidden;font-size:14px;line-height:1.45}
@@ -292,14 +301,14 @@ table.cmp td.wrap{min-width:180px;max-width:320px}
     <div class="stamp" id="stamp"></div>
     <span class="tag ok hidden" id="modoEd" title="O serviço local está rodando neste computador: você pode classificar Tratados e registrar fechamentos">modo edição</span>
     <button class="btn prim hidden" id="publicar" type="button" title="Gera os dados a partir dos relatórios do Sienge e publica (só neste computador)">Publicar agora</button>
-    <button class="btn prim" id="btnApres" type="button" title="Abre o painel em formato de slides (tela cheia). Setas do teclado para navegar, Esc para sair">Apresentar</button>
+    <span class="apwrap"><button class="btn prim" id="btnApres" type="button" aria-haspopup="true" aria-expanded="false" title="Abre o painel em formato de slides (tela cheia). Setas do teclado para navegar, Esc para sair">Apresentar ▾</button><div id="apMenu" class="hidden" role="menu"></div></span>
     <button class="btn" id="atualizar" type="button" title="Busca a última versão publicada dos dados">Atualizar</button>
     <button class="btn" id="sair" type="button">Sair</button>
   </div>
 </div></header>
 
 <div id="apres" class="hidden" role="dialog" aria-label="Apresentação"><div id="apStage"></div>
-  <div id="apCtl"><button type="button" id="apAnt" aria-label="Slide anterior">‹</button><span id="apCont"></span><button type="button" id="apProx" aria-label="Próximo slide">›</button><button type="button" id="apPdf">Salvar PDF</button><button type="button" id="apFechar">Fechar (Esc)</button></div>
+  <div id="apCtl"><div id="apFil" role="group" aria-label="Empreendimento"></div><button type="button" id="apAnt" aria-label="Slide anterior">‹</button><span id="apCont"></span><button type="button" id="apProx" aria-label="Próximo slide">›</button><button type="button" id="apPdf">Salvar PDF</button><button type="button" id="apFechar">Fechar (Esc)</button></div>
   <div id="apPrint"></div></div>
 <form class="lock" id="lock" autocomplete="off">
   <h2>Acesso restrito</h2>
@@ -964,7 +973,7 @@ const LIN=(nome,tag,valor,frac,sub,cor)=>`<div class="sl-lin"><div class="h"><b>
 function BARS(itens,h,o={}){ const max=Math.max(1,...itens.flatMap(i=>[i.v,i.b||0]));
   return `<div class="sl-bars" style="height:${h+40}px">${itens.map(i=>`<div><strong>${i.txt}</strong>${o.par?`<div style="display:flex;gap:4px;align-items:flex-end;width:100%"><i style="height:${Math.max(3,h*i.v/max)}px;background:${i.cor||"#004236"}"></i><i class="ant" style="height:${Math.max(3,h*(i.b||0)/max)}px"></i></div>`:`<i style="height:${Math.max(3,h*i.v/max)}px;${i.cor?`background:${i.cor}`:""}"></i>`}<span>${i.lab}</span></div>`).join("")}</div>`; }
 const COM=ps=>`<div class="sl-com">${ps.filter(Boolean).map(p=>`<p>${p}</p>`).join("")}</div>`;
-function topo(tit){ const m=D.data_base.slice(0,7); return `<div class="sl-top"><div class="sl-pill">Semana ${fmtD(D.data_base)} · <span class="sl-n"></span></div><div class="sl-tr"><div class="sl-mes">${MESES_L[+m.slice(5)-1]}/${m.slice(0,4)} · inadimplência</div><div class="sl-tit">${tit}</div></div></div>`; }
+function topo(tit){ const m=D.data_base.slice(0,7); return `<div class="sl-top"><div class="sl-pill">Semana ${fmtD(D.data_base)} · <span class="sl-n"></span></div><div class="sl-tr"><div class="sl-mes">${MESES_L[+m.slice(5)-1]}/${m.slice(0,4)} · ${st.emps.length===EMPS().length?"consolidado":esc(st.emps.map(nomeE).join(" + "))}</div><div class="sl-tit">${tit}</div></div></div>`; }
 function linhaSemS(W,H){
   const emps=st.emps, todos=emps.length===EMPS().length&&emps.length>1;
   const pts=D.semanal.map(s=>({d:s.data,v:Object.fromEntries(emps.map(e=>[e,s.valores[e]??null]))})); pts.forEach(p=>p.tot=emps.reduce((a,e)=>a+(p.v[e]||0),0));
@@ -1036,7 +1045,7 @@ function montarSlides(){
   // 3. empreendimentos
   const L=st.emps.map(e=>{const x=D.titulos.filter(t=>t.empresa===e), y=D.anterior.filter(t=>t.empresa===e); return {e,n:nomeE(e),a:soma(x),b:soma(y),qa:x.length,qb:y.length,ca:clientes(x)};}).sort((p,q)=>q.a-p.a);
   const mx=Math.max(1,...L.flatMap(l=>[l.a,l.b])), sub=L.filter(l=>l.a>l.b);
-  S.push(`<div class="sl">${topo("Concentração por Empreendimento")}
+  if(L.length>1) S.push(`<div class="sl">${topo("Concentração por Empreendimento")}
     <div class="sl-kpis" style="grid-template-columns:repeat(${L.length+1},1fr)">${K("Em cobrança · total",mk(sa),vC.t,{dest:true,c:vC.c})}${L.map(l=>{const v=vs(l.a,l.b,dB);return K(l.n,mk(l.a),v.t,{c:v.c});}).join("")}</div>
     <div class="sl-g" style="grid-template-columns:1.45fr 1fr">
       ${P("Saldo por empreendimento","Atual × "+dB,L.map(l=>LIN(l.n,`${pc(l.a,sa)} do total`,mk(l.a),l.a/mx,`${l.qa} títulos · ${l.ca} clientes · em ${dB}: ${mk(l.b)} (${l.qa-l.qb>0?"+":""}${l.qa-l.qb} títulos)`,corS(l.e))).join("")+`<div class="sl-nota">Barra proporcional ao maior saldo.</div>`,{st:"min-height:488px"})}
@@ -1088,16 +1097,29 @@ function emTrat(qual){ const r=((D.em_tratamento||{})[qual]); if(!r) return null
 function escalaSlides(){ const box=$("apStage"); if(!box) return; const k=Math.min(window.innerWidth/1366,window.innerHeight/768); box.style.transform=`translate(-50%,-50%) scale(${k})`; }
 function irSlide(i){ SLIDE=Math.max(0,Math.min(SLIDES.length-1,i)); $("apStage").innerHTML=SLIDES[SLIDE]; const n=$("apStage").querySelector(".sl-n"); if(n) n.textContent=`${SLIDE+1}/${SLIDES.length}`; $("apCont").textContent=`${SLIDE+1} / ${SLIDES.length}`; }
 function abrirApres(){
-  SLIDES=montarSlides(); $("apres").classList.remove("hidden"); document.body.style.overflow="hidden"; escalaSlides(); irSlide(0);
+  SLIDES=montarSlides(); montarFil(); $("apres").classList.remove("hidden"); document.body.style.overflow="hidden"; escalaSlides(); irSlide(0);
   try{ document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{}); }catch(e){}
 }
 function fecharApres(){ $("apres").classList.add("hidden"); document.body.style.overflow=""; try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} }
 function imprimirApres(){ $("apPrint").innerHTML=SLIDES.map((s,i)=>`<div class="ap-pg">${s.replace('<span class="sl-n"></span>',`<span class="sl-n">${i+1}/${SLIDES.length}</span>`)}</div>`).join(""); setTimeout(()=>window.print(),400); }
-$("btnApres").onclick=abrirApres; $("apFechar").onclick=fecharApres; $("apAnt").onclick=()=>irSlide(SLIDE-1); $("apProx").onclick=()=>irSlide(SLIDE+1); $("apPdf").onclick=imprimirApres;
+function filtroApres(emps,reabrir){ st.emps=emps; salvar(); listaEmp(); render(); if(reabrir){ SLIDES=montarSlides(); irSlide(SLIDE); } montarFil(); }
+function montarFil(){ const o=EMPS(), todos=st.emps.length===o.length;
+  $("apFil").innerHTML=`<button type="button" class="${todos?"on":""}" data-i="-1" title="Tecla 0">Consolidado</button>`+o.map((e,i)=>`<button type="button" class="${!todos&&st.emps.length===1&&st.emps[0]===e?"on":""}" data-i="${i}" title="Tecla ${i+1}">${esc(nomeE(e))}</button>`).join("");
+  $("apFil").querySelectorAll("button").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); const i=+b.dataset.i; filtroApres(i<0?[...o]:[o[i]],true);}); }
+function menuApres(abrir){ const m=$("apMenu");
+  if(!abrir||!D){ m.classList.add("hidden"); $("btnApres").setAttribute("aria-expanded","false"); return; }
+  const o=EMPS(), todos=st.emps.length===o.length;
+  m.innerHTML=`<div class="t">Apresentar qual visão?</div><button type="button" role="menuitem" data-i="-1" class="${todos?"on":""}">Consolidado (todos)</button>`+o.map((e,i)=>`<button type="button" role="menuitem" data-i="${i}" class="${!todos&&st.emps.length===1&&st.emps[0]===e?"on":""}"><i class="sw" style="background:var(--s${i+1})"></i>${esc(nomeE(e))}</button>`).join("");
+  m.querySelectorAll("button").forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; menuApres(false); filtroApres(i<0?[...o]:[o[i]],false); abrirApres(); });
+  m.classList.remove("hidden"); $("btnApres").setAttribute("aria-expanded","true"); }
+$("btnApres").onclick=ev=>{ev.stopPropagation(); menuApres($("apMenu").classList.contains("hidden"));};
+document.addEventListener("click",ev=>{ if(!ev.target.closest(".apwrap")) menuApres(false); }); $("apFechar").onclick=fecharApres; $("apAnt").onclick=()=>irSlide(SLIDE-1); $("apProx").onclick=()=>irSlide(SLIDE+1); $("apPdf").onclick=imprimirApres;
+$("apCtl").onclick=e=>e.stopPropagation();
 $("apStage").onclick=e=>{ irSlide(SLIDE+(e.clientX<window.innerWidth/3?-1:1)); };
 window.addEventListener("resize",escalaSlides);
 document.addEventListener("keydown",e=>{ if($("apres").classList.contains("hidden")) return;
   if(["ArrowRight","PageDown"," ","Enter"].includes(e.key)){e.preventDefault(); irSlide(SLIDE+1);} else if(["ArrowLeft","PageUp","Backspace"].includes(e.key)){e.preventDefault(); irSlide(SLIDE-1);}
+  else if(/^[0-9]$/.test(e.key)){ const o=EMPS(), k=+e.key; if(k===0) filtroApres([...o],true); else if(o[k-1]) filtroApres([o[k-1]],true); }
   else if(e.key==="Home") irSlide(0); else if(e.key==="End") irSlide(SLIDES.length-1); else if(e.key==="Escape") fecharApres(); });
 let _apT; $("apres").addEventListener("mousemove",()=>{ $("apCtl").classList.add("on"); clearTimeout(_apT); _apT=setTimeout(()=>$("apCtl").classList.remove("on"),2200); });
 
