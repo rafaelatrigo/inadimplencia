@@ -694,7 +694,7 @@ function renderPct(){
 /* ---------- evolução semanal ---------- */
 function renderSem(){
   const box=$("chart"), tip=$("tip"), emps=st.emps, todos=emps.length===EMPS().length&&emps.length>1;
-  const pts=D.semanal.map(s=>({d:s.data,v:Object.fromEntries(emps.map(e=>[e,s.valores[e]??null]))}));
+  const ini0=Math.max(0,D.semanal.findIndex(s=>emps.some(e=>(s.valores[e]||0)>0))), pts=D.semanal.slice(ini0).map(s=>({d:s.data,v:Object.fromEntries(emps.map(e=>[e,s.valores[e]??null]))}));
   pts.forEach(p=>p.tot=emps.reduce((a,e)=>a+(p.v[e]||0),0));
   const series=emps.map(e=>({k:e,nome:nomeE(e),cor:corE(e),val:p=>p.v[e]}));
   if(todos) series.push({k:"tot",nome:"Total",cor:"var(--text)",val:p=>p.tot,grossa:true});
@@ -976,7 +976,7 @@ const COM=ps=>`<div class="sl-com">${ps.filter(Boolean).map(p=>`<p>${p}</p>`).jo
 function topo(tit){ const m=D.data_base.slice(0,7); return `<div class="sl-top"><div class="sl-pill">Semana ${fmtD(D.data_base)} · <span class="sl-n"></span></div><div class="sl-tr"><div class="sl-mes">${MESES_L[+m.slice(5)-1]}/${m.slice(0,4)} · ${st.emps.length===EMPS().length?"consolidado":esc(st.emps.map(nomeE).join(" + "))}</div><div class="sl-tit">${tit}</div></div></div>`; }
 function linhaSemS(W,H){
   const emps=st.emps, todos=emps.length===EMPS().length&&emps.length>1;
-  const pts=D.semanal.map(s=>({d:s.data,v:Object.fromEntries(emps.map(e=>[e,s.valores[e]??null]))})); pts.forEach(p=>p.tot=emps.reduce((a,e)=>a+(p.v[e]||0),0));
+  const ini0=Math.max(0,D.semanal.findIndex(s=>emps.some(e=>(s.valores[e]||0)>0))), pts=D.semanal.slice(ini0).map(s=>({d:s.data,v:Object.fromEntries(emps.map(e=>[e,s.valores[e]??null]))})); pts.forEach(p=>p.tot=emps.reduce((a,e)=>a+(p.v[e]||0),0));
   const series=emps.map(e=>({nome:nomeE(e),cor:corS(e),val:p=>p.v[e]})); if(todos) series.push({nome:"Total",cor:"#0a1f18",val:p=>p.tot,grossa:true});
   const mg={l:46,r:215,t:12,b:26}, iw=W-mg.l-mg.r, ih=H-mg.t-mg.b, max=Math.max(1000,...pts.flatMap(p=>series.map(s=>s.val(p)||0))), step=niceStep(max/5), top=Math.ceil(max/step)*step;
   const x=i=>mg.l+(pts.length<2?iw/2:i*iw/(pts.length-1)), y=v=>mg.t+ih-(v/top)*ih;
