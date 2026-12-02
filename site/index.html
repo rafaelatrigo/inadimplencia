@@ -483,7 +483,7 @@ async function entrar(senha,lembrar){
   btn.disabled=true; msg.textContent=""; btn.textContent="Abrindo...";
   try{ D=await carregar(senha); SENHA=senha;
     if(lembrar){try{sessionStorage.setItem("inad-senha",senha)}catch(e){}}
-    lock.classList.add("hidden"); painel.classList.remove("hidden"); $("acoes").classList.remove("hidden"); init(); detectarServico();
+    lock.classList.add("hidden"); painel.classList.remove("hidden"); $("acoes").classList.remove("hidden"); init(); detectarServico(); abrirPorLink();
   }catch(e){ msg.textContent=e.message; try{sessionStorage.removeItem("inad-senha")}catch(_){} }
   finally{btn.disabled=false; btn.textContent="Entrar";}
 }
@@ -1107,7 +1107,12 @@ function abrirApres(){
   $("apres").classList.remove("hidden"); document.body.style.overflow="hidden"; escalaSlides(); SLIDES=montarSlides(); montarFil(); irSlide(0);
   try{ document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{}); }catch(e){}
 }
-function fecharApres(){ $("apres").classList.add("hidden"); document.body.style.overflow=""; try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} }
+function abrirPorLink(){ // link com #apresentar (ou #apresentar=balena / icone / wellness / consolidado) abre direto nos slides
+  const m=decodeURIComponent(location.hash||"").match(/^#apresentar(?:=(.+))?$/i); if(!m||!D) return;
+  const q=(m[1]||"consolidado").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""), o=EMPS();
+  const e=o.find(x=>(nomeE(x)+" "+x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").includes(q));
+  filtroApres(e?[e]:[...o],false); abrirApres(); }
+function fecharApres(){ if(/^#apresentar/i.test(location.hash)) try{history.replaceState(null,"",location.pathname+location.search)}catch(e){} $("apres").classList.add("hidden"); document.body.style.overflow=""; try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} }
 function imprimirApres(){ const w0=APW; APW=1366; const PS=montarSlides(); APW=w0; $("apPrint").innerHTML=PS.map((s,i)=>`<div class="ap-pg">${s.replace('<span class="sl-n"></span>',`<span class="sl-n">${i+1}/${PS.length}</span>`)}</div>`).join(""); setTimeout(()=>window.print(),400); }
 function filtroApres(emps,reabrir){ const t=reabrir?chaveSlide():null; st.emps=emps; salvar(); listaEmp(); render(); if(reabrir){ SLIDES=montarSlides(); irSlide(achaSlide(t)); } montarFil(); }
 function montarFil(){ const o=EMPS(), todos=st.emps.length===o.length;
