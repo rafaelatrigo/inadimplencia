@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Acompanhamento de inadimplência</title>
+<title>Inadimplência</title>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
@@ -205,6 +205,82 @@ table.cmp{font-size:13px}
 #tRes1 td:first-child{font-weight:600}
 .nav a.on{background:var(--brand-2);color:var(--brand);font-weight:650;border-left-color:var(--brand)}
 table.cmp td.wrap{min-width:180px;max-width:320px}
+/* ---- modo apresentação ---- */
+#apres{position:fixed;inset:0;z-index:100;background:#1b1f1d}
+#apStage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center center;cursor:pointer}
+#apCtl{position:fixed;right:18px;bottom:16px;display:flex;gap:6px;align-items:center;opacity:0;transition:opacity .25s;z-index:101}
+#apCtl.on,#apCtl:hover{opacity:1}
+#apCtl button,#apCtl span{background:rgba(255,255,255,.92);color:#04452f;border:0;border-radius:8px;padding:7px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}
+#apCtl span{cursor:default;color:#55534d}
+#apPrint{display:none}
+.sl,.sl *{box-sizing:border-box}
+.sl{--g:#04452f;--g2:#e3ece6;--cu:#9c6c4f;--tx:#1c1c1a;--t2:#55534d;--mu:#83807a;--ln:#e6e4de;
+  position:relative;width:1600px;height:900px;background:#fff;color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:52px 64px 70px;overflow:hidden;cursor:default}
+.sl::before{content:"";position:absolute;left:0;top:0;bottom:0;width:10px;background:var(--g)}
+.sl-cab{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:30px}
+.sl-cab h2{font-size:42px;line-height:1.1;margin:6px 0 0;font-weight:750;letter-spacing:-.5px;color:var(--g)}
+.sl-cab p{margin:10px 0 0;font-size:18px;color:var(--t2)}
+.sl-cab img{height:46px}
+.sl-kick{font-size:14px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:var(--cu)}
+.sl-logo-t{font-size:26px;letter-spacing:4px;color:var(--g)}
+.sl-rod{position:absolute;left:64px;right:64px;bottom:24px;display:flex;justify-content:space-between;font-size:13px;color:var(--mu);border-top:1px solid var(--ln);padding-top:10px}
+.sl-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:30px}
+.sl-kpi{border:1px solid var(--ln);border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:6px;background:#fafaf8}
+.sl-kpi.dest{background:var(--g);border-color:var(--g);color:#fff}
+.sl-kpi span:first-child{font-size:16px;color:var(--t2)}
+.sl-kpi.dest span:first-child{color:#c3d4c6}
+.sl-kpi b{font-size:38px;font-weight:750;letter-spacing:-.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sl-kpi.dest .sv-up,.sl-kpi.dest .sv-down,.sl-kpi.dest .sv-neu{color:#e3ece6}
+.sv-up{color:#b8473f;font-weight:650;font-size:16px}.sv-down{color:#3f8f3f;font-weight:650;font-size:16px}.sv-neu{color:var(--mu);font-size:15px}
+td.sv-up,td.sv-down{font-size:inherit}
+.sl-sec{font-size:15px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--t2);margin:0 0 12px}
+.sl-stack{display:flex;height:56px;border-radius:10px;overflow:hidden;gap:3px;margin-bottom:16px}
+.sl-leg{display:flex;flex-wrap:wrap;gap:12px 34px;margin-bottom:60px}
+.sl-leg div{display:flex;align-items:baseline;gap:8px;font-size:17px}
+.sl-leg i{width:14px;height:14px;border-radius:3px;display:inline-block;align-self:center}
+.sl-leg b{font-variant-numeric:tabular-nums}.sl-leg em{font-style:normal;color:var(--mu)}
+.sl-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.sl-mini div{border-left:4px solid var(--g2);padding:6px 0 6px 18px;display:flex;flex-direction:column}
+.sl-mini span{font-size:16px;color:var(--t2)}.sl-mini b{font-size:32px;font-weight:750}.sl-mini em{font-style:normal;font-size:14px;color:var(--mu)}
+.sl-t{width:100%;border-collapse:collapse;font-size:17px;font-variant-numeric:tabular-nums}
+.sl-t th{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--mu);font-weight:700;text-align:right;padding:8px 12px;border-bottom:2px solid var(--g)}
+.sl-t td{text-align:right;padding:11px 12px;border-bottom:1px solid var(--ln)}
+.sl-t .l{text-align:left}
+.sl-t tr.tot td{font-weight:750;border-top:2px solid var(--tx);border-bottom:0}
+.sl-t small{display:block;color:var(--mu);font-size:13px}
+.sl-tc{table-layout:fixed}.sl-tc td{padding:9px 12px;font-size:16px}.sl-tc td.st{font-size:14px;color:var(--t2);white-space:normal;line-height:1.35}
+.sl-sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px}
+.sl-tag{font-size:12px;background:#f0efea;border-radius:4px;padding:1px 6px;color:var(--t2)}
+.sl-2col{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start}
+.sl-nota{font-size:14px;color:var(--mu);margin-top:14px}
+.sl-graf{margin-top:-6px}
+.sl-pcts{display:grid;gap:20px}
+.sl-pct{border:1px solid var(--ln);border-radius:16px;padding:26px 26px 22px;display:flex;flex-direction:column;background:#fafaf8}
+.sl-pct.dest{background:var(--g);color:#fff;border-color:var(--g)}
+.sl-pct span{font-size:20px;font-weight:650}
+.sl-pct b{font-size:68px;font-weight:800;letter-spacing:-1.5px;margin:10px 0 0;line-height:1}
+.sl-pct em{font-style:normal;font-size:15px;color:var(--mu);margin-top:8px}.sl-pct.dest em{color:#c3d4c6}
+.sl-pbar{height:10px;background:#e6e4de;border-radius:5px;margin:22px 0;overflow:hidden}.sl-pct.dest .sl-pbar{background:rgba(255,255,255,.2)}
+.sl-pct.dest .sl-pbar div{background:#fff!important}
+.sl-pbar div{height:100%;border-radius:5px}
+.sl-pct dl{display:grid;grid-template-columns:1fr auto;gap:10px 12px;margin:0;font-size:17px}
+.sl-pct dt{color:var(--t2)}.sl-pct.dest dt{color:#c3d4c6}.sl-pct dd{margin:0;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+.sl-capa{padding:0;display:grid;grid-template-columns:1.25fr 1fr}
+.sl-capa::before{display:none}
+.sl-capa-l{background:var(--g);color:#fff;padding:120px 80px;display:flex;flex-direction:column;justify-content:center}
+.sl-capa-l h1{color:#fff;font-size:76px;line-height:1.02;margin:22px 0 34px;font-weight:800;letter-spacing:-1.5px}
+.sl-capa-d{font-size:30px;margin:0;font-weight:600}.sl-capa-s{font-size:19px;margin:12px 0 0;color:#c3d4c6}
+.sl-capa-r{padding:90px 70px;display:flex;flex-direction:column;justify-content:center;gap:30px}
+.sl-capa-r img{height:60px;align-self:flex-start;margin-bottom:16px}
+.sl-big{display:flex;flex-direction:column;gap:4px;border-left:5px solid var(--g);padding-left:22px}
+.sl-big span:first-child{font-size:17px;color:var(--t2)}.sl-big b{font-size:44px;font-weight:800;letter-spacing:-.5px}
+@media print{
+  @page{size:1600px 900px;margin:0}
+  body>*:not(#apres){display:none!important}
+  #apres{position:static;background:#fff}#apStage,#apCtl{display:none!important}
+  #apPrint{display:block}.ap-pg{width:1600px;height:900px;page-break-after:always;break-after:page;overflow:hidden}
+  .sl{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body>
@@ -218,11 +294,15 @@ table.cmp td.wrap{min-width:180px;max-width:320px}
     <div class="stamp" id="stamp"></div>
     <span class="tag ok hidden" id="modoEd" title="O serviço local está rodando neste computador: você pode classificar Tratados e registrar fechamentos">modo edição</span>
     <button class="btn prim hidden" id="publicar" type="button" title="Gera os dados a partir dos relatórios do Sienge e publica (só neste computador)">Publicar agora</button>
+    <button class="btn prim" id="btnApres" type="button" title="Abre o painel em formato de slides (tela cheia). Setas do teclado para navegar, Esc para sair">Apresentar</button>
     <button class="btn" id="atualizar" type="button" title="Busca a última versão publicada dos dados">Atualizar</button>
     <button class="btn" id="sair" type="button">Sair</button>
   </div>
 </div></header>
 
+<div id="apres" class="hidden" role="dialog" aria-label="Apresentação"><div id="apStage"></div>
+  <div id="apCtl"><button type="button" id="apAnt" aria-label="Slide anterior">‹</button><span id="apCont"></span><button type="button" id="apProx" aria-label="Próximo slide">›</button><button type="button" id="apPdf">Salvar PDF</button><button type="button" id="apFechar">Fechar (Esc)</button></div>
+  <div id="apPrint"></div></div>
 <form class="lock" id="lock" autocomplete="off">
   <h2>Acesso restrito</h2>
   <p>Painel interno do Grupo Carozzo. Digite a senha de acesso.</p>
@@ -870,6 +950,142 @@ function renderAntTit(){
 }
 $("qa").oninput=()=>D&&renderAntTit();
 window.addEventListener("resize",()=>{clearTimeout(window._rza);window._rza=setTimeout(()=>{if(D&&ABA==="ant") antEmpresas().forEach((e,i)=>graficoAnt(e,i));},150)});
+
+/* ---------- modo apresentação (slides 16:9) ---------- */
+let SLIDE=0, SLIDES=[];
+const mil0=v=>"R$ "+Math.round((v||0)/1000).toLocaleString("pt-BR")+" mil";
+const milK=v=>"R$ "+((v||0)/1000).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+" mil";
+const setaD=(a,b,inv)=>{ if(b==null||!isFinite(b)) return ""; const d=a-b; if(Math.abs(d)<0.5) return `<span class="sv-neu">= estável</span>`;
+  const ruim=inv?d<0:d>0; return `<span class="${ruim?"sv-up":"sv-down"}">${d>0?"▲":"▼"} ${milK(Math.abs(d))}${b?` · ${fmtP(Math.abs(d)/Math.abs(b))}`:""}</span>`; };
+function emTrat(qual){ const r=((D.em_tratamento||{})[qual]); if(!r) return null; const o={total:0,n:0,status:{}};
+  Object.entries(r.por_empresa||{}).forEach(([e,v])=>{ if(!st.emps.includes(e)) return; o.total+=v.total; o.n+=v.n;
+    Object.entries(v.status).forEach(([k,x])=>{o.status[k]=(o.status[k]||0)+x.total;}); }); return o; }
+function sCab(titulo,sub){ return `<div class="sl-cab"><div><div class="sl-kick">Inadimplência · semana de ${fmtD(D.data_base)}</div><h2>${titulo}</h2>${sub?`<p>${sub}</p>`:""}</div><img src="logo.png" alt="Carozzo" onerror="this.outerHTML='<b class=&quot;sl-logo-t&quot;>CAROZZO</b>'"></div>`; }
+function sRod(){ return `<div class="sl-rod"><span>Grupo Carozzo · acompanhamento semanal de inadimplência · uso interno</span><span class="sl-n"></span></div>`; }
+function barrasH(itens,W,opt={}){ // itens: [{n, a, b, cor}] -> barras horizontais atual (cheia) x anterior (contorno)
+  const lh=opt.lh||74, H=itens.length*lh+10, lab=opt.lab||230, max=Math.max(1,...itens.flatMap(i=>[i.a,i.b||0])), iw=W-lab-150;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
+  itens.forEach((it,k)=>{ const y=k*lh+8, wa=iw*it.a/max, wb=iw*(it.b||0)/max;
+    s+=`<text x="0" y="${y+26}" font-size="19" font-weight="600" fill="#1c1c1a">${esc(it.n)}</text>`;
+    if(it.sub) s+=`<text x="0" y="${y+50}" font-size="15" fill="#83807a">${esc(it.sub)}</text>`;
+    s+=`<rect x="${lab}" y="${y+6}" width="${Math.max(2,wa)}" height="28" rx="4" fill="${it.cor}"/>`;
+    s+=`<text x="${lab+wa+10}" y="${y+27}" font-size="19" font-weight="700" fill="#1c1c1a">${milK(it.a)}</text>`;
+    if(it.b!=null){ s+=`<rect x="${lab}" y="${y+40}" width="${Math.max(2,wb)}" height="14" rx="3" fill="#dedcd5"/>`;
+      s+=`<text x="${lab+wb+10}" y="${y+52}" font-size="14" fill="#83807a">${opt.lb||"anterior"} ${milK(it.b)}</text>`; } });
+  return s+"</svg>";
+}
+function linhaSem(W,H){
+  const emps=st.emps, todos=emps.length===EMPS().length&&emps.length>1;
+  const pts=D.semanal.map(s=>({d:s.data,v:Object.fromEntries(emps.map(e=>[e,s.valores[e]??null]))})); pts.forEach(p=>p.tot=emps.reduce((a,e)=>a+(p.v[e]||0),0));
+  const COR=["#04452f","#6f9a7c","#9c6c4f","#2f5d66","#c0a163","#5f5b54"];
+  const series=emps.map((e,i)=>({nome:nomeE(e),cor:COR[EMPS().indexOf(e)]||COR[i],val:p=>p.v[e]}));
+  if(todos) series.push({nome:"Total",cor:"#1c1c1a",val:p=>p.tot,grossa:true});
+  const mg={l:70,r:250,t:20,b:40}, iw=W-mg.l-mg.r, ih=H-mg.t-mg.b, max=Math.max(1000,...pts.flatMap(p=>series.map(s=>s.val(p)||0))), step=niceStep(max/5), top=Math.ceil(max/step)*step;
+  const x=i=>mg.l+(pts.length<2?iw/2:i*iw/(pts.length-1)), y=v=>mg.t+ih-(v/top)*ih;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
+  for(let v=0;v<=top+1e-9;v+=step) s+=`<line x1="${mg.l}" x2="${W-mg.r}" y1="${y(v)}" y2="${y(v)}" stroke="#e6e4de"/><text x="${mg.l-12}" y="${y(v)+5}" text-anchor="end" font-size="15" fill="#83807a">${(v/1000).toLocaleString("pt-BR")}</text>`;
+  const every=Math.max(1,Math.ceil(pts.length*80/iw));
+  pts.forEach((p,i)=>{ if(i%every===0||i===pts.length-1) s+=`<text x="${x(i)}" y="${H-10}" text-anchor="middle" font-size="15" fill="#83807a">${fmtD(p.d).slice(0,5)}${i===0||(p.d.slice(5,7)==="01"&&+p.d.slice(8)<=7)?"/"+p.d.slice(2,4):""}</text>`; });
+  const fim=[];
+  series.forEach(se=>{ let d="",on=false; pts.forEach((p,i)=>{const v=se.val(p); if(v==null){on=false;return;} d+=(on?"L":"M")+x(i).toFixed(1)+","+y(v).toFixed(1); on=true;});
+    s+=`<path d="${d}" fill="none" stroke="${se.cor}" stroke-width="${se.grossa?3.5:2.6}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const u=pts.length-1, vu=se.val(pts[u]); if(vu!=null){ s+=`<circle cx="${x(u)}" cy="${y(vu)}" r="5.5" fill="${se.cor}"/>`; fim.push({y:y(vu),t:`${se.nome} ${fmtMil(vu)}`,cor:se.cor}); } });
+  fim.sort((a,b)=>a.y-b.y); for(let i=1;i<fim.length;i++) if(fim[i].y-fim[i-1].y<22) fim[i].y=fim[i-1].y+22;
+  fim.forEach(f=>s+=`<text x="${W-mg.r+14}" y="${f.y+5}" font-size="15" font-weight="600" fill="${f.cor}">${esc(f.t)}</text>`);
+  return s+`<text x="${mg.l}" y="${mg.t-4}" font-size="13" fill="#83807a">R$ mil</text></svg>`;
+}
+function montarSlides(){
+  const a=AT(), b=AN(), sa=soma(a), sb=soma(b), ta=emTrat("atual")||{total:0,n:0,status:{}}, tb=emTrat("anterior");
+  const tot=sa+ta.total, totb=tb?sb+tb.total:null, n90=soma(a.filter(t=>t.dias_aj>90)), dB=fmtD(D.data_anterior);
+  // recuperação (mesma regra do quadro)
+  const ka=new Set(D.titulos.map(t=>t.chave)), kt=new Set(D.tratados.map(t=>t.chave)), kb=c=>String(c).split("#")[0], ab=D.abertos?new Set(D.abertos):null;
+  const rec=b.filter(t=>!ka.has(t.chave)&&!kt.has(t.chave)&&!kt.has(kb(t.chave))&&!(ab&&ab.has(kb(t.chave)+"|"+t.venc))).sort((x,y)=>y.total-x.total);
+  const tr=D.tratados.filter(okE), agu=tr.filter(t=>t.caixa==="Aguardando compensação"&&t.no_sienge), dist=tr.filter(t=>t.caixa==="Distrato");
+  const pt=agu.filter(t=>t.status==="Pagamento em Trânsito"), rn=agu.filter(t=>t.status==="Renegociação");
+  const nomesEmp=st.emps.length===EMPS().length?"Todos os empreendimentos":st.emps.map(nomeE).join(", ");
+  const S=[];
+  // 1. capa
+  S.push(`<div class="sl sl-capa"><div class="sl-capa-l"><div class="sl-kick" style="color:#c3d4c6">Grupo Carozzo · uso interno</div>
+    <h1>Acompanhamento<br>de inadimplência</h1><p class="sl-capa-d">Semana de ${fmtD(D.data_base)}</p><p class="sl-capa-s">Comparativo com ${dB} · ${esc(nomesEmp)}</p></div>
+    <div class="sl-capa-r"><img src="logo.png" alt="Carozzo" onerror="this.outerHTML='<b class=&quot;sl-logo-t&quot;>CAROZZO</b>'">
+      <div class="sl-big"><span>Inadimplência total</span><b>${milK(tot)}</b>${setaD(tot,totb)}</div>
+      <div class="sl-big"><span>Em cobrança</span><b>${milK(sa)}</b>${setaD(sa,sb)}</div>
+      <div class="sl-big"><span>Recuperado na semana</span><b>${milK(soma(rec))}</b><span class="sv-neu">${rec.length} títulos · ${fmtP(sb?soma(rec)/sb:null)} do saldo de ${dB.slice(0,5)}</span></div></div></div>`);
+  // 2. resumo
+  const comp=[["Em cobrança",sa,"#04452f"],["Distrato",ta.status["Distrato"]||0,"#9c6c4f"],["Renegociação",ta.status["Renegociação"]||0,"#c0a163"],["Pagamento em trânsito",ta.status["Pagamento em Trânsito"]||0,"#6f9a7c"],["Outros tratados",(ta.status["Outros"]||0)+(ta.status["Sem status"]||0),"#a8a296"]].filter(c=>c[1]>0);
+  S.push(`<div class="sl">${sCab("Resumo da semana",`Inadimplência total = em cobrança + títulos já em tratamento · comparação com ${dB}`)}
+    <div class="sl-kpis">
+      <div class="sl-kpi dest"><span>Inadimplência total (com tratados)</span><b>${milK(tot)}</b>${setaD(tot,totb)}</div>
+      <div class="sl-kpi"><span>Em cobrança</span><b>${milK(sa)}</b>${setaD(sa,sb)}</div>
+      <div class="sl-kpi"><span>Em tratamento</span><b>${milK(ta.total)}</b><span class="sv-neu">${fmtP(tot?ta.total/tot:null)} do total</span></div>
+      <div class="sl-kpi"><span>Títulos · clientes em cobrança</span><b>${a.length} · ${clientes(a)}</b><span class="sv-neu">antes: ${b.length} · ${clientes(b)}</span></div></div>
+    <div class="sl-sec">Composição da inadimplência total</div>
+    <div class="sl-stack">${comp.map(c=>`<div style="flex:${c[1]};background:${c[2]}" title="${esc(c[0])}"></div>`).join("")}</div>
+    <div class="sl-leg">${comp.map(c=>`<div><i style="background:${c[2]}"></i><span>${c[0]}</span><b>${milK(c[1])}</b><em>${fmtP(tot?c[1]/tot:null)}</em></div>`).join("")}</div>
+    <div class="sl-mini"><div><span>Saldo acima de 90 dias</span><b>${fmtP(sa?n90/sa:null)}</b><em>${milK(n90)} em cobrança</em></div>
+      <div><span>Ticket médio por cliente</span><b>${milK(clientes(a)?sa/clientes(a):0)}</b><em>saldo em cobrança ÷ clientes</em></div>
+      <div><span>Maior atraso</span><b>${a.length?Math.max(...a.map(t=>t.dias_aj)):0} dias</b><em>dias ajustados por cliente</em></div></div>${sRod()}</div>`);
+  // 3. recuperação
+  const recTop=rec.slice(0,8);
+  S.push(`<div class="sl">${sCab("Recuperação de crédito",`Recuperado = estava na base de ${dB}, foi pago e não está mais no Contas a Receber do Sienge`)}
+    <div class="sl-kpis">
+      <div class="sl-kpi dest"><span>Recuperado na semana</span><b>${milK(soma(rec))}</b><span class="sv-neu">${rec.length} títulos · ${new Set(rec.map(t=>t.cd_cliente)).size} clientes · ${fmtP(sb?soma(rec)/sb:null)} do saldo</span></div>
+      <div class="sl-kpi"><span>Pagamento em trânsito</span><b>${milK(soma(pt))}</b><span class="sv-neu">${pt.length} títulos · aguardando compensação</span></div>
+      <div class="sl-kpi"><span>Renegociação</span><b>${milK(soma(rn))}</b><span class="sv-neu">${rn.length} títulos · ${new Set(rn.map(t=>t.cd_cliente)).size} clientes</span></div>
+      <div class="sl-kpi"><span>Distrato</span><b>${milK(soma(dist))}</b><span class="sv-neu">${dist.length} títulos · ${new Set(dist.map(t=>t.cd_cliente)).size} clientes</span></div></div>
+    <div class="sl-sec">Títulos recuperados${rec.length>recTop.length?` · ${recTop.length} maiores de ${rec.length}`:""}</div>
+    <table class="sl-t"><thead><tr><th class="l">Cliente</th><th class="l">Empreendimento</th><th class="l">Documento · parcela</th><th>Vencimento</th><th>Valor</th></tr></thead><tbody>
+    ${recTop.length?recTop.map(t=>`<tr><td class="l">${esc(t.cliente)}</td><td class="l">${esc(nomeE(t.empresa))}</td><td class="l">${esc(t.documento)} · ${esc(t.parc)}</td><td>${fmtD(t.venc)}</td><td><b>${fmtN(t.total)}</b></td></tr>`).join(""):`<tr><td colspan="5" class="l">Nenhum título recuperado nesta semana.</td></tr>`}</tbody></table>${sRod()}</div>`);
+  // 4. por empreendimento
+  const COR=["#04452f","#6f9a7c","#9c6c4f","#2f5d66","#c0a163"];
+  const L=st.emps.map(e=>{const x=D.titulos.filter(t=>t.empresa===e), y=D.anterior.filter(t=>t.empresa===e); return {n:nomeE(e),a:soma(x),b:soma(y),qa:x.length,qb:y.length,ca:clientes(x),cor:COR[EMPS().indexOf(e)]||"#04452f"};}).sort((p,q)=>q.a-p.a);
+  S.push(`<div class="sl">${sCab("Concentração por empreendimento",`Saldo em cobrança · ${fmtD(D.data_base)} (barra cheia) × ${dB} (barra cinza)`)}
+    <div class="sl-2col" style="grid-template-columns:1.35fr 1fr"><div>${barrasH(L.map(l=>({n:l.n,sub:`${l.qa} títulos · ${l.ca} clientes`,a:l.a,b:l.b,cor:l.cor})),860,{lh:118,lab:250,lb:dB.slice(0,5)})}</div>
+    <div><table class="sl-t"><thead><tr><th class="l">Empreendimento</th><th>% do total</th><th>Δ saldo</th><th>Δ títulos</th></tr></thead><tbody>
+    ${L.map(l=>`<tr><td class="l"><i class="sl-sw" style="background:${l.cor}"></i>${esc(l.n)}</td><td><b>${fmtP(sa?l.a/sa:null)}</b></td><td class="${l.a>l.b?"sv-up":"sv-down"}">${l.a>l.b?"▲":"▼"} ${fmtP(l.b?Math.abs(l.a-l.b)/l.b:null)}</td><td>${l.qa-l.qb>0?"+":""}${l.qa-l.qb}</td></tr>`).join("")}
+    <tr class="tot"><td class="l">Total</td><td>100%</td><td class="${sa>sb?"sv-up":"sv-down"}">${sa>sb?"▲":"▼"} ${fmtP(sb?Math.abs(sa-sb)/sb:null)}</td><td>${a.length-b.length>0?"+":""}${a.length-b.length}</td></tr></tbody></table>
+    <p class="sl-nota">▲ saldo aumentou (atenção) · ▼ saldo caiu</p></div></div>${sRod()}</div>`);
+  // 5. % inadimplência
+  const P=st.emps.map(linhaPct).filter(Boolean), Tp=P.reduce((t,l)=>({espAc:t.espAc+l.espAc,saldoAc:t.saldoAc+l.saldoAc,espMes:t.espMes+(l.espMes||0),saldoMes:t.saldoMes+l.saldoMes}),{espAc:0,saldoAc:0,espMes:0,saldoMes:0});
+  const card=(n,l,cor,dest)=>`<div class="sl-pct${dest?" dest":""}"><span>${esc(n)}</span><b>${fmtP(l.espAc?l.saldoAc/l.espAc:null)}</b><em>inadimplência acumulada<br>${l.ini?`${mesC(l.ini)} a ${mesC(l.fim)}`:"todos os empreendimentos"}</em>
+    <div class="sl-pbar"><div style="width:${Math.min(100,(l.espAc?l.saldoAc/l.espAc:0)*100*4)}%;background:${cor}"></div></div>
+    <dl><dt>Esperado</dt><dd>${milK(l.espAc)}</dd><dt>Inadimplente</dt><dd>${milK(l.saldoAc)}</dd><dt>Mês ${mesC(MESREF)}</dt><dd>${fmtP(l.espMes?l.saldoMes/l.espMes:null)}</dd></dl></div>`;
+  S.push(`<div class="sl">${sCab("% Inadimplência sobre o recebimento esperado",`Acumulado do título vencido mais antigo até ${mesL(MESREF)} · mês = vencido no mês ÷ esperado do mês`)}
+    <div class="sl-pcts" style="grid-template-columns:repeat(${P.length+(P.length>1?1:0)},1fr)">${P.length>1?card("Consolidado",{...Tp,ini:null},"#1c1c1a",true):""}${P.map(l=>card(l.nome,l,COR[EMPS().indexOf(l.emp)]||"#04452f")).join("")}</div>
+    <p class="sl-nota">A barra vai até 25% de inadimplência.</p>${sRod()}</div>`);
+  // 6. evolução
+  S.push(`<div class="sl">${sCab("Evolução semanal do saldo em cobrança","R$ mil · um ponto por relatório semanal")}<div class="sl-graf">${linhaSem(1472,600)}</div>${sRod()}</div>`);
+  // 7. aging + tipo
+  const fa=FAIXAS.map(([n,f],i)=>({n,a:soma(a.filter(t=>!t.subjudice&&f(t))),b:soma(b.filter(t=>!t.subjudice&&f(t))),sub:`${a.filter(t=>!t.subjudice&&f(t)).length} títulos`,cor:["#6f9a7c","#c0a163","#9c6c4f","#b8473f"][i]}));
+  const tipos=[...new Set([...a.map(t=>t.tc),...b.map(t=>t.tc)])].map(tc=>({tc,a:soma(a.filter(t=>t.tc===tc)),b:soma(b.filter(t=>t.tc===tc)),q:a.filter(t=>t.tc===tc).length})).filter(l=>l.a||l.b).sort((p,q)=>q.a-p.a);
+  S.push(`<div class="sl">${sCab("Aging e tipo de título",`Faixa pelo maior atraso do cliente · ${fmtD(D.data_base)} × ${dB}`)}
+    <div class="sl-2col"><div><div class="sl-sec">Aging</div>${barrasH(fa,720,{lh:104,lab:170,lb:dB.slice(0,5)})}</div>
+    <div><div class="sl-sec">Tipo de título</div><table class="sl-t"><thead><tr><th class="l">Tipo</th><th>Atual</th><th>Anterior</th><th>Δ</th><th>Qtd</th></tr></thead><tbody>
+    ${tipos.map(l=>`<tr><td class="l">${esc(TIPOS[l.tc]||l.tc)} <span class="sl-tag">${esc(l.tc)}</span></td><td><b>${milK(l.a)}</b></td><td>${milK(l.b)}</td><td class="${l.a>l.b?"sv-up":"sv-down"}">${l.a>l.b?"▲":"▼"} ${milK(Math.abs(l.a-l.b))}</td><td>${l.q}</td></tr>`).join("")}
+    <tr class="tot"><td class="l">Total</td><td>${milK(sa)}</td><td>${milK(sb)}</td><td class="${sa>sb?"sv-up":"sv-down"}">${sa>sb?"▲":"▼"} ${milK(Math.abs(sa-sb))}</td><td>${a.length}</td></tr></tbody></table></div></div>${sRod()}</div>`);
+  // 8. maiores clientes
+  const pa=porCliente(a), pb=porCliente(b);
+  const C=[...pa.values()].map(o=>({...o,v:soma(o.tit),vb:pb.has(o.cd)?soma(pb.get(o.cd).tit):0,at:Math.max(...o.tit.map(t=>t.dias_aj)),s:statusCli(o.cd)})).sort((p,q)=>q.v-p.v), Ct=C.slice(0,9);
+  S.push(`<div class="sl">${sCab("Maiores clientes inadimplentes",`${Ct.length} maiores saldos de ${C.length} clientes · último status do relatório de Títulos em Cobrança`)}
+    <table class="sl-t sl-tc"><colgroup><col style="width:46px"><col style="width:400px"><col style="width:140px"><col style="width:140px"><col style="width:90px"><col style="width:110px"><col></colgroup><thead><tr><th>#</th><th class="l">Cliente</th><th>Saldo</th><th>Anterior</th><th>Títulos</th><th>Atraso</th><th class="l">Último status da cobrança</th></tr></thead><tbody>
+    ${Ct.map((o,i)=>`<tr><td>${i+1}</td><td class="l"><b>${esc(o.nome)}</b><small>${esc([...o.emp].map(nomeE).join(", "))}</small></td><td><b>${milK(o.v)}</b></td><td>${o.vb?milK(o.vb):"novo"}</td><td>${o.tit.length}</td><td>${o.at} dias</td><td class="l st">${o.s?`<b>${fmtD(o.s.data)}</b> · ${esc(o.s.texto.length>110?o.s.texto.slice(0,107)+"…":o.s.texto)}`:"—"}</td></tr>`).join("")}</tbody></table>${sRod()}</div>`);
+  return S;
+}
+function escalaSlides(){ const box=$("apStage"); if(!box) return; const k=Math.min(window.innerWidth/1600,window.innerHeight/900); box.style.transform=`translate(-50%,-50%) scale(${k})`; }
+function irSlide(i){ SLIDE=Math.max(0,Math.min(SLIDES.length-1,i)); $("apStage").innerHTML=SLIDES[SLIDE]; const n=$("apStage").querySelector(".sl-n"); if(n) n.textContent=`${SLIDE+1} / ${SLIDES.length}`; $("apCont").textContent=`${SLIDE+1} / ${SLIDES.length}`; }
+function abrirApres(){
+  SLIDES=montarSlides(); $("apres").classList.remove("hidden"); document.body.style.overflow="hidden"; escalaSlides(); irSlide(0);
+  try{ document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{}); }catch(e){}
+}
+function fecharApres(){ $("apres").classList.add("hidden"); document.body.style.overflow=""; try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} }
+function imprimirApres(){ const p=$("apPrint"); p.innerHTML=SLIDES.map((s,i)=>`<div class="ap-pg">${s.replace('<span class="sl-n"></span>',`<span class="sl-n">${i+1} / ${SLIDES.length}</span>`)}</div>`).join(""); setTimeout(()=>window.print(),300); }
+$("btnApres").onclick=abrirApres; $("apFechar").onclick=fecharApres; $("apAnt").onclick=()=>irSlide(SLIDE-1); $("apProx").onclick=()=>irSlide(SLIDE+1); $("apPdf").onclick=imprimirApres;
+$("apStage").onclick=e=>{ if(e.target.closest("a,button")) return; irSlide(SLIDE+(e.clientX<window.innerWidth/3?-1:1)); };
+window.addEventListener("resize",escalaSlides);
+document.addEventListener("keydown",e=>{ if($("apres").classList.contains("hidden")) return;
+  if(["ArrowRight","PageDown"," ","Enter"].includes(e.key)){e.preventDefault(); irSlide(SLIDE+1);} else if(["ArrowLeft","PageUp","Backspace"].includes(e.key)){e.preventDefault(); irSlide(SLIDE-1);}
+  else if(e.key==="Home") irSlide(0); else if(e.key==="End") irSlide(SLIDES.length-1); else if(e.key==="Escape") fecharApres(); });
+let _apT; $("apres").addEventListener("mousemove",()=>{ $("apCtl").classList.add("on"); clearTimeout(_apT); _apT=setTimeout(()=>$("apCtl").classList.remove("on"),2200); });
 
 /* ---------- menu lateral: destaca a seção que está na tela ---------- */
 (function(){
