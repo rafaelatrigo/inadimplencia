@@ -263,6 +263,49 @@ def achar_planilha():
     return f, d, (ant[-1][0] if ant else None), (ant[-1][2] if ant else None)
 
 
+def aging_semanal():
+    """Aging de cada semana a partir das planilhas semanais (aba Base Atual): faixas 0-30, 31-60, 61-90, >90 dias pelo
+    maior atraso do cliente na semana (coluna O), por empresa. Cache por arquivo/mtime em dados/cache_aging.json."""
+    import openpyxl, warnings, shutil, tempfile
+    pasta = caminho(cfg["pasta_planilha"]) if cfg.get("pasta_planilha") else None
+    if not pasta or not pasta.is_dir(): return []
+    por_data = {}
+    for f in listar(pasta, cfg.get("padrao_planilha", "Inadimpl*Carozzo*.xlsx")):
+        if f.name.startswith("~$"): continue
+        m = re.search(r"(\d{2})(\d{2})(20\d{2})", f.stem)
+        try: d = datetime.date(int(m[3]), int(m[2]), int(m[1])) if m else None
+        except ValueError: d = None
+        if d and (d not in por_data or f.stat().st_mtime > por_data[d].stat().st_mtime): por_data[d] = f
+    cache = ler_json(DADOS / "cache_aging.json", {}); novo, out = {}, []
+    for d, f in sorted(por_data.items()):
+        k = f"{f.name}|{f.stat().st_mtime}"
+        if k in cache: r = cache[k]
+        else:
+            try:
+                tmp = pathlib.Path(tempfile.gettempdir()) / "inad_aging.xlsx"; shutil.copyfile(f, tmp)
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    wb = openpyxl.load_workbook(tmp, data_only=True, read_only=True)
+                ws = next((w for w in wb.worksheets if "base atual" in w.title.lower()), None)
+                lin = [x for x in (ws.iter_rows(min_row=2, values_only=True) if ws else []) if x and x[0] and len(x) > 24 and x[3]]
+                wb.close()
+                ign = {chave(x["documento"], p) for x in cfg.get("ignorar_titulos", []) for p in x.get("parcelas", [])}
+                lin = [x for x in lin if chave(x[3], x[5]) not in ign and str(x[6] or "").strip() not in set(cfg.get("excluir_tc", []))]
+                maior = defaultdict(int)
+                for x in lin: maior[str(x[2]).strip()] = max(maior[str(x[2]).strip()], int(_f(x[14])))
+                r = {}
+                for x in lin:
+                    da = maior[str(x[2]).strip()]; fx = "0" if da <= 30 else "30" if da <= 60 else "60" if da <= 90 else "90"
+                    e = r.setdefault(str(x[24] or "").strip(), {"0": 0.0, "30": 0.0, "60": 0.0, "90": 0.0})
+                    e[fx] = round(e[fx] + _f(x[22]), 2)
+            except Exception as e:
+                avisos.append(f"Aging semanal: não consegui ler {f.name}: {e}"); r = None
+        novo[k] = r
+        if r: out.append({"data": d.isoformat(), "faixas": r})
+    gravar_json(DADOS / "cache_aging.json", novo)
+    return out
+
+
 def _f(v):
     try: return float(str(v).replace(",", ".")) if v not in (None, "") else 0.0
     except ValueError: return 0.0
@@ -593,7 +636,7 @@ def montar():
         "gerado_em": datetime.datetime.now().isoformat(timespec="seconds"),
         "visoes": visoes, "visao_padrao": padrao,
         # campos da visão padrão (compatibilidade e resumo no console)
-        "data_base": v0["data_base"], "data_anterior": v0["data_anterior"], "titulos": v0["titulos"], "anterior": v0["anterior"], "anterior_trat": v0.get("anterior_trat", []),
+        "data_base": v0["data_base"], "data_anterior": v0["data_anterior"], "titulos": v0["titulos"], "anterior": v0["anterior"], "anterior_trat": v0.get("anterior_trat", []), "aging_semanal": aging_semanal(),
         "semanal": v0["semanal"], "regra_dias": REGRA,
         "empreendimentos": empreendimentos,
         "tratados": trat_out,
