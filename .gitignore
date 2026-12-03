@@ -15,3 +15,6 @@ servico.log
 site/data/*.json
 !site/data/painel.enc.json
 !site/data/versao.json
+# segredos da classificação online (endereço/token) e cópias do Apps Script
+scripts/segredos*.json
+*.gs

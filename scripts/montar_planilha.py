@@ -13,7 +13,8 @@ O que faz (o mesmo passo a passo da planilha, sem copiar e colar):
 - Variação Semanal <- nova coluna da semana (R$ mil) e gráficos estendidos até ela
 - Fórmulas das outras abas: intervalos das bases ajustados ao novo número de linhas; o Excel recalcula ao abrir
 Os gráficos, imagens e formatação da planilha são preservados (edição direta do arquivo, sem regravar pelo openpyxl).
-A aba Tratados é mantida como está.
+A aba Tratados é mantida como está; com --tratados dados/tratados.json, os títulos classificados pelo painel (origem
+"painel") que ainda não estão na aba entram no fim dela (com status e observação) e saem da Base Atual.
 """
 import sys, re, csv, zipfile, datetime, shutil, pathlib, warnings
 from collections import defaultdict
@@ -107,6 +108,17 @@ def main():
 
     # ---- nova base ----
     rows = list(csv.DictReader(open(f_csv, encoding="utf-8-sig")))
+    # classificados pelo painel que ainda não estão na aba Tratados -> entram nela (e saem da Base Atual)
+    novos_trat = []
+    if arg("--tratados") and pathlib.Path(arg("--tratados")).exists():
+        import json
+        por_k = {chave(r["Documento"], r["Parc"]): r for r in rows}
+        for t in json.load(open(arg("--tratados"), encoding="utf-8")):
+            k = str(t.get("chave", "")).split("#")[0]
+            if t.get("origem") != "painel" or not t.get("status") or k in k_trat or k in IGN: continue
+            r = por_k.get(k)
+            if r is None or r["Data vecto"][:10] > data.isoformat(): continue      # já saiu do Sienge ou ainda não venceu
+            novos_trat.append((r, t)); k_trat.add(k)
     vis = [r for r in rows if r["Data vecto"][:10] <= data.isoformat() and r["TC"] not in EXCL_TC
            and chave(r["Documento"], r["Parc"]) not in IGN and chave(r["Documento"], r["Parc"]) not in k_trat]
     maior = defaultdict(int)
@@ -185,6 +197,33 @@ def main():
                    + cel(f"F{i}", st, es.get("F"), True) + cel(f"G{i}", None, es.get("G")) + "</row>")
     gravar(A_POS, trocar_linhas(x, out, "G"))
 
+    # ---- Tratados: acrescenta os classificados pelo painel ----
+    if novos_trat:
+        x = ler(A_TRAT)
+        ult = max(int(n) for n in re.findall(r'<row r="(\d+)"', x))
+        es = estilos_linha(x, ult); attr = atributos_linha(x, ult); out = []
+        for i, (r, t) in enumerate(novos_trat, start=ult + 1):
+            cs = []
+            for j, col in enumerate(COLS):
+                v = r[cab_csv[j]]
+                if col in DATAS and v: v = serial(v)
+                elif col == "F": v = parc_texto(v)
+                elif col not in TEXTO and num(v) is not None: v = num(v)
+                cs.append(cel(f"{col}{i}", v, es.get(col), forcar_texto=(col in TEXTO)))
+            obs = (t.get("obs") or "").strip()
+            quem = (t.get("por") or "").strip()
+            if quem: obs = (obs + " " if obs else "") + f"(painel: {quem} {str(t.get('tratado_em') or '')[:10]})"
+            cs.append(cel(f"Z{i}", num(r["Dias"]), es.get("Z")))
+            cs.append(cel(f"AA{i}", "Não", es.get("AA"), True))
+            cs.append(cel(f"AB{i}", t["status"], es.get("AB"), True))
+            cs.append(cel(f"AC{i}", obs or None, es.get("AC"), True))
+            out.append(f'<row r="{i}" {attr}>' + "".join(cs) + "</row>")
+        fim = x.index("</sheetData>"); x = x[:fim] + "".join(out) + x[fim:]
+        n_t = ult + len(out)
+        x = re.sub(r'(<dimension ref="A1:[A-Z]+)(\d+)', lambda m: m.group(1) + str(max(int(m.group(2)), n_t)), x)
+        x = re.sub(r'(<autoFilter ref="A1:[A-Z]+)(\d+)', lambda m: m.group(1) + str(n_t), x)
+        gravar(A_TRAT, x)
+
     # ---- Variação Semanal: nova coluna ----
     x = ler(A_VAR)
     tot = defaultdict(float)
@@ -240,7 +279,7 @@ def main():
     shutil.rmtree(tmp)
     destino.replace(saida)
     print(f"OK: {saida.name} | Base Atual {n_new} títulos R$ {sum(float(r['Total'] or 0) for r in base):,.2f} | "
-          f"Base Anterior {n_old} | Posição {len(vistos)} clientes ({'com' if status else 'sem'} PDF de cobrança) | "
+          f"Base Anterior {n_old} | Tratados +{len(novos_trat)} pelo painel | Posição {len(vistos)} clientes ({'com' if status else 'sem'} PDF de cobrança) | "
           f"Variação Semanal coluna {nova}: " + ", ".join(f"{NOMES_EMP.get(k, k)} {v/1000:,.0f}" for k, v in tot.items()))
 
 

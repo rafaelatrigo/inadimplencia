@@ -459,6 +459,15 @@ def montar():
     if not f_csv and not P: sys.exit("Não achei o CSV do Contas a Receber nem a planilha de inadimplência.")
 
     # ---- Tratados: aba Tratados da planilha + classificados pelo painel (o painel vale por cima) ----
+    # Exceção: classificação do painel feita ANTES da planilha atual ser salva, para um título que já está na aba Tratados,
+    # já foi levada (ou revista) na planilha -> vale o que está no Excel.
+    if P and plan:
+        k_pl = {t["chave"] for t in P["tratados"]}
+        t_pl = datetime.datetime.fromtimestamp(plan[0].stat().st_mtime)
+        def _quando(t):
+            try: return datetime.datetime.fromisoformat(str(t.get("tratado_em") or "1900-01-01")[:19])
+            except ValueError: return datetime.datetime(1900, 1, 1)
+        trat_painel = [t for t in trat_painel if not (t["chave"] in k_pl and _quando(t) <= t_pl)]
     por_chave = {t["chave"]: t for t in (P["tratados"] if P else [])}
     for t in trat_painel: por_chave[t["chave"]] = t
     tratados = list(por_chave.values())
@@ -558,6 +567,9 @@ def montar():
                      "subjudice_docs": sorted(subj), "datas_estranhas": cob["datas_estranhas"]},
         "esperado": esperado_por_mes(),
         "antecipacoes": montar_antecipacoes(cfg, DADOS, empreendimentos, avisos),
+        # endereço para gravar classificações pelo painel (a gravação exige a chave de classificação, que não vai nos dados)
+        "classif_url": (cfg.get("classificacao_online") or {}).get("url"),
+        "status_tratados": [x["status"] for x in cfg.get("status_tratados", [])],
         # títulos ainda em aberto no Contas a Receber (todos, antes da regra dos 10 dias): documento|parcela|vencimento.
         # Recuperado = saiu daqui; título que só saiu da base pela regra dos 10 dias continua em aberto e não conta.
         "abertos": sorted({f"{r['chave'].split('#')[0]}|{r['venc']}" for r in sienge}) if sienge else None,

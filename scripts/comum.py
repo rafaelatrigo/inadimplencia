@@ -10,7 +10,12 @@ def arq_config():
 
 
 def cfg():
-    return json.loads(arq_config().read_text(encoding="utf-8-sig"))
+    c = json.loads(arq_config().read_text(encoding="utf-8-sig"))
+    # segredos (endereço e token da classificação online): ficam fora do GitHub, em scripts/segredos.json
+    seg = arq_config().with_name("segredos.json")
+    if seg.exists():
+        c.update(json.loads(seg.read_text(encoding="utf-8-sig")))
+    return c
 
 
 def caminho(p):

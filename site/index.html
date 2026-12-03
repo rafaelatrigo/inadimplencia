@@ -215,6 +215,19 @@ table.cmp td.wrap{min-width:180px;max-width:320px}
 #apCtl button,#apCtl span{background:#fff;color:#004236;border:1.5px solid rgba(10,31,24,.1);border-radius:999px;padding:6px 14px;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
 #apCtl span{cursor:default;color:#50615b}
 #apPrint{display:none}
+/* classificação de tratados pelo painel (só com a chave) */
+#clsDlg{border:0;border-radius:16px;padding:0;width:min(760px,94vw);max-height:90vh;box-shadow:0 20px 60px rgba(0,0,0,.25);background:var(--surface);color:var(--text)}
+#clsDlg::backdrop{background:rgba(10,31,24,.45)}
+#clsDlg .hd{padding:18px 22px 10px;border-bottom:1px solid var(--line)}#clsDlg .hd h3{margin:0;font-size:17px}#clsDlg .hd p{margin:4px 0 0;font-size:13px;color:var(--text-2)}
+#clsDlg .bd{padding:14px 22px;overflow:auto;max-height:58vh}#clsDlg .ft{padding:12px 22px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;align-items:center}
+#clsDlg label{display:block;font-size:12px;font-weight:700;color:var(--text-2);margin:12px 0 4px}
+#clsDlg select,#clsDlg textarea,#clsDlg input[type=text],#clsDlg input[type=password]{width:100%;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}
+#clsDlg table{width:100%;border-collapse:collapse;font-size:13px}#clsDlg td,#clsDlg th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}#clsDlg .l{text-align:left}
+#clsDlg .err{color:#b3261e;font-size:13px;margin-right:auto}
+.btnc{border:1px solid var(--brand);background:transparent;color:var(--brand);border-radius:8px;padding:3px 10px;font:inherit;font-size:12px;font-weight:650;cursor:pointer;white-space:nowrap}
+.btnc:hover{background:var(--brand);color:#fff}
+.tag.pend{background:#fff3d6;color:#7a5200}
+#lnkChave{color:var(--muted);text-decoration:none;font-size:12px}#lnkChave:hover{text-decoration:underline}
 #apFil{display:flex;gap:4px;background:#fff;border:1.5px solid rgba(10,31,24,.1);border-radius:999px;padding:3px;margin-right:6px}
 #apCtl #apFil button{border:0;padding:5px 12px}
 #apCtl #apFil button.on{background:#004236;color:#fff}
@@ -437,6 +450,7 @@ table.cmp td.wrap{min-width:180px;max-width:320px}
 
     </div>
     <p class="foot" id="fontes"></p>
+    <p class="foot" style="text-align:right"><a href="#" id="lnkChave">🔑 Chave de classificação</a></p>
   </main>
 </div>
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="mTit"><div class="box">
@@ -446,6 +460,8 @@ table.cmp td.wrap{min-width:180px;max-width:320px}
   <div class="rod"><button class="btn" type="button" id="mCancel">Cancelar</button><button class="btn prim" type="button" id="mOk">Salvar e publicar</button></div>
 </div></div>
 <div class="toast" id="toast" role="status"></div>
+<dialog id="clsDlg"><form method="dialog" id="clsForm"><div class="hd"><h3 id="clsTit"></h3><p id="clsSub"></p></div><div class="bd" id="clsBd"></div>
+  <div class="ft"><span class="err" id="clsErr"></span><button type="button" class="btn" id="clsCanc">Cancelar</button><button type="submit" class="btn prim" id="clsOk">Salvar</button></div></form></dialog>
 
 <script>
 const MESES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
@@ -758,9 +774,11 @@ function renderTop(){
   const nomes={cliente:"cliente",atual:"saldo atual",anterior:"saldo anterior",delta:"variação",n:"quantidade de títulos",atraso:"maior atraso",status:"data do último status"};
   $("topSub").textContent=`${L.length} clientes · ordenado por ${nomes[TOPSORT.k]} (${TOPSORT.dir<0?(TOPSORT.k==="cliente"?"Z→A":"maior primeiro"):(TOPSORT.k==="cliente"?"A→Z":"menor primeiro")}) · clique no título de uma coluna para ordenar por ela · último status do relatório de Títulos em Cobrança`;
   const th=(k,txt,cls="")=>`<th class="${cls}" data-sort="${k}" style="cursor:pointer;user-select:none" title="Ordenar por ${nomes[k]}">${txt}${TOPSORT.k===k?(TOPSORT.dir<0?" ▼":" ▲"):""}</th>`;
-  $("tTop").innerHTML=`<thead><tr><th>#</th>${th("cliente","Cliente","l")}${th("atual","Atual")}${th("anterior","Anterior")}${th("delta","Δ")}${th("n","Títulos")}${th("atraso","Maior atraso")}${th("status","Status da cobrança","l")}</tr></thead><tbody>`+
+  const cl=podeCl(), pend=pendentesCl();
+  $("tTop").innerHTML=`<thead><tr><th>#</th>${th("cliente","Cliente","l")}${th("atual","Atual")}${th("anterior","Anterior")}${th("delta","Δ")}${th("n","Títulos")}${th("atraso","Maior atraso")}${th("status","Status da cobrança","l")}${cl?"<th></th>":""}</tr></thead><tbody>`+
     L.map((o,i)=>{const s=o.st, sj=o.tit.some(t=>t.subjudice);
-      return `<tr><td>${i+1}</td><td class="cl">${esc(o.nome)} ${sj?'<span class="tag sj">sub judice</span>':""}<span class="mini">${esc(o.emps)} · ${new Set(o.tit.map(t=>t.unid)).size} unid.</span></td><td>${fmtN(o.v)}</td><td>${o.vb?fmtN(o.vb):"novo"}</td>${o.vb?dV(o.v,o.vb):"<td></td>"}<td>${o.n}</td><td>${o.atraso} dias</td><td class="wrap">${s?`<b>${fmtD(s.data)}</b> · ${esc(s.texto)}`:"—"}</td></tr>`;}).join("")+"</tbody>";
+      return `<tr><td>${i+1}</td><td class="cl">${esc(o.nome)} ${sj?'<span class="tag sj">sub judice</span>':""}<span class="mini">${esc(o.emps)} · ${new Set(o.tit.map(t=>t.unid)).size} unid.</span></td><td>${fmtN(o.v)}</td><td>${o.vb?fmtN(o.vb):"novo"}</td>${o.vb?dV(o.v,o.vb):"<td></td>"}<td>${o.n}</td><td>${o.atraso} dias</td><td class="wrap">${s?`<b>${fmtD(s.data)}</b> · ${esc(s.texto)}`:"—"}</td>${cl?`<td>${o.tit.some(t=>pend[t.chave])?'<span class="tag pend" title="Classificação salva; entra no painel na próxima publicação">aguardando publicação</span> ':""}<button type="button" class="btnc" data-cl="${esc(o.cd)}">Classificar</button></td>`:""}</tr>`;}).join("")+"</tbody>";
+  $("tTop").querySelectorAll("button[data-cl]").forEach(b=>b.onclick=()=>abrirCl(b.dataset.cl));
   $("tTop").querySelectorAll("th[data-sort]").forEach(h=>h.onclick=()=>{const k=h.dataset.sort;
     TOPSORT=TOPSORT.k===k?{k,dir:-TOPSORT.dir}:{k,dir:(k==="cliente"?1:-1)}; renderTop();});
 }
@@ -803,8 +821,9 @@ function renderRec(){
   } else {
     const dist_=RECSEL==="dist";
     $("tRec").innerHTML=`<thead><tr><th>#</th><th class="l">Cliente</th><th class="l">Documento · parc.</th><th>TC</th><th>Vencimento</th><th>Total</th><th>% do total</th>${dist_?'<th class="l">No Sienge</th>':""}<th class="l">Observação</th></tr></thead><tbody>`+
-      (lt.length?lt.map((t,i)=>`<tr><td>${i+1}</td><td class="cl">${esc(t.cliente)}<span class="mini">${esc(nomeE(t.empresa))}</span></td><td class="l">${esc(t.documento)} · ${esc(t.parc)}</td><td>${esc(t.tc||"")}</td><td>${fmtD(t.venc)}</td><td>${fmtN(t.total)}</td><td>${fmtP(st_?(t.total||0)/st_:null)}</td>${dist_?`<td class="l">${t.no_sienge?"em aberto":"já saiu"}</td>`:""}<td class="wrap">${esc(t.obs||"")}</td></tr>`).join("")
+      (lt.length?lt.map((t,i)=>`<tr><td>${i+1}</td><td class="cl">${esc(t.cliente)}<span class="mini">${esc(nomeE(t.empresa))}</span></td><td class="l">${esc(t.documento)} · ${esc(t.parc)}</td><td>${esc(t.tc||"")}</td><td>${fmtD(t.venc)}</td><td>${fmtN(t.total)}</td><td>${fmtP(st_?(t.total||0)/st_:null)}</td>${dist_?`<td class="l">${t.no_sienge?"em aberto":"já saiu"}</td>`:""}<td class="wrap">${esc(t.obs||"")}</td>${podeCl()?`<td>${t.origem==="painel"?`<button type="button" class="btnc" data-desf="${esc(t.chave)}" title="Tira a classificação: o título volta para a base de inadimplência">Desfazer</button>`:`<span class="mini" title="Classificado na planilha: para desfazer, apague a linha na aba Tratados">pela planilha</span>`}</td>`:""}</tr>`).join("")
        :`<tr><td colspan="9" class="l" style="color:var(--muted)">Nenhum título.</td></tr>`)+"</tbody>";
+    $("tRec").querySelectorAll("button[data-desf]").forEach(b=>b.onclick=()=>desfazerCl(lt.find(t=>t.chave===b.dataset.desf)));
   }
 }
 
@@ -957,6 +976,53 @@ function renderAntTit(){
 }
 $("qa").oninput=()=>D&&renderAntTit();
 window.addEventListener("resize",()=>{clearTimeout(window._rza);window._rza=setTimeout(()=>{if(D&&ABA==="ant") antEmpresas().forEach((e,i)=>graficoAnt(e,i));},150)});
+
+/* ---------- classificação de tratados pelo painel (planilha Google; precisa da chave de classificação) ---------- */
+let CHAVE_CL="", QUEM=""; try{CHAVE_CL=localStorage.getItem("inad-chave-class")||""; QUEM=localStorage.getItem("inad-quem")||"";}catch(e){}
+const podeCl=()=>!!(CHAVE_CL&&D&&D.classif_url);
+function pendentesCl(){ let p={}; try{p=JSON.parse(localStorage.getItem("inad-cl-pend")||"{}")}catch(e){}
+  const kt=new Map((D.tratados||[]).map(t=>[t.chave,t.status])), ger=D.gerado_em||"", out={};
+  Object.entries(p).forEach(([k,v])=>{ const ok=v.remover?!kt.has(k):kt.get(k)===v.status; if(!ok&&!(ger&&v.em&&ger>v.em&&Date.now()-Date.parse(v.em)>36*3600e3)) out[k]=v; });
+  try{localStorage.setItem("inad-cl-pend",JSON.stringify(out))}catch(e){} return out; }
+function marcarPend(itens){ let p={}; try{p=JSON.parse(localStorage.getItem("inad-cl-pend")||"{}")}catch(e){} const em=new Date().toISOString();
+  itens.forEach(i=>p[i.chave]={status:i.status||"",remover:!!i.remover,em}); try{localStorage.setItem("inad-cl-pend",JSON.stringify(p))}catch(e){} }
+async function enviarCl(itens){
+  const r=await fetch(D.classif_url,{method:"POST",body:JSON.stringify({k:CHAVE_CL,usuario:QUEM,itens})});
+  const j=await r.json(); if(!j.ok) throw new Error(j.erro==="chave"?"Chave de classificação inválida.":"Não foi possível salvar ("+(j.erro||"erro")+").");
+  marcarPend(itens); return j; }
+function dlg(tit,sub,corpo,ok,okTxt="Salvar"){ $("clsTit").textContent=tit; $("clsSub").innerHTML=sub||""; $("clsBd").innerHTML=corpo; $("clsErr").textContent=""; $("clsOk").textContent=okTxt; $("clsOk").disabled=false;
+  $("clsForm").onsubmit=async ev=>{ev.preventDefault(); $("clsOk").disabled=true; $("clsErr").textContent="";
+    try{ await ok(); $("clsDlg").close(); }catch(e){ $("clsErr").textContent=e.message; $("clsOk").disabled=false; } };
+  $("clsCanc").onclick=()=>$("clsDlg").close(); $("clsDlg").showModal(); }
+$("lnkChave").onclick=ev=>{ ev.preventDefault(); if(!D) return;
+  if(!D.classif_url){ toast("A classificação pelo painel ainda não está configurada."); return; }
+  dlg("Chave de classificação","Com a chave, aparecem os botões para classificar tratados (lista de clientes) e desfazer (recuperação de crédito). Ela fica salva só neste navegador.",
+    `<label for="clsChave">Chave</label><input type="password" id="clsChave" autocomplete="off" value="${esc(CHAVE_CL)}">
+     <label for="clsQuem">Seu nome (aparece na observação da aba Tratados)</label><input type="text" id="clsQuem" maxlength="60" value="${esc(QUEM)}">
+     ${CHAVE_CL?'<p class="foot" style="margin-top:12px">Para tirar a chave deste navegador, apague o campo e salve.</p>':""}`,
+    async()=>{ const k=$("clsChave").value.trim(), q=$("clsQuem").value.trim();
+      if(k){ const r=await fetch(D.classif_url+"?acao=testar&k="+encodeURIComponent(k)).then(r=>r.json()).catch(()=>({}));
+        if(!r.ok||!r.escrita) throw new Error("Chave de classificação inválida."); if(!q) throw new Error("Informe seu nome."); }
+      CHAVE_CL=k; QUEM=q; try{ k?localStorage.setItem("inad-chave-class",k):localStorage.removeItem("inad-chave-class"); localStorage.setItem("inad-quem",q);}catch(e){}
+      render(); toast(k?"Classificação liberada neste navegador.":"Chave removida deste navegador."); }); };
+function abrirCl(cd){
+  const o=porCliente(AT()).get(cd); if(!o) return; const sts=D.status_tratados||["Distrato","Pagamento em Trânsito","Renegociação","Outros"];
+  const tit=o.tit.slice().sort((x,y)=>x.venc.localeCompare(y.venc));
+  dlg(`Classificar · ${o.nome}`,`${esc([...o.emp].map(nomeE).join(", "))} · ${tit.length} título(s) em cobrança · ${fmtR(soma(tit))}`,
+    `<table><thead><tr><th class="l"><input type="checkbox" id="clsTodos" checked aria-label="Marcar todos"></th><th class="l">Documento · parcela</th><th>TC</th><th>Vencimento</th><th>Dias</th><th>Total</th></tr></thead><tbody>
+      ${tit.map((t,i)=>`<tr><td class="l"><input type="checkbox" class="clsT" data-i="${i}" checked aria-label="${esc(t.documento)} ${esc(t.parc)}"></td><td class="l">${esc(t.documento)} · ${esc(t.parc)}</td><td>${esc(t.tc)}</td><td>${fmtD(t.venc)}</td><td>${t.dias}</td><td>${fmtN(t.total)}</td></tr>`).join("")}</tbody></table>
+     <label for="clsSt">Status</label><select id="clsSt">${sts.map(x=>`<option>${esc(x)}</option>`).join("")}</select>
+     <label for="clsObs">Observação</label><textarea id="clsObs" rows="3" maxlength="500" placeholder="Ex.: pagamento previsto para 10/12; acordo de renegociação em assinatura"></textarea>
+     <p class="foot" style="margin-top:10px">Salvo agora; entra no painel na próxima publicação (em até uns 5 minutos, com o computador da Rafaela ligado) e na aba Tratados da planilha na atualização de quinta.</p>`,
+    async()=>{ const sel=[...document.querySelectorAll(".clsT:checked")].map(c=>tit[+c.dataset.i]); if(!sel.length) throw new Error("Marque pelo menos um título.");
+      const st=$("clsSt").value, obs=$("clsObs").value.trim();
+      await enviarCl(sel.map(t=>({chave:t.chave,documento:t.documento,parc:t.parc,cliente:t.cliente,empresa:t.empresa,venc:t.venc,total:t.total,status:st,obs})));
+      toast(`${sel.length} título(s) classificado(s) como ${st}.`); renderTop(); });
+  $("clsTodos").onchange=e=>document.querySelectorAll(".clsT").forEach(c=>c.checked=e.target.checked); }
+function desfazerCl(t){ if(!t) return;
+  dlg("Desfazer classificação",`${esc(t.cliente)} · ${esc(t.documento)} · ${esc(t.parc)} · ${fmtR(t.total)}`,
+    `<p>O título deixa de ser tratado (<b>${esc(t.status||"sem status")}</b>) e volta para a base de inadimplência na próxima publicação. Se ele já estiver na aba Tratados da planilha, apague a linha lá também.</p>`,
+    async()=>{ await enviarCl([{chave:t.chave,documento:t.documento,parc:t.parc,cliente:t.cliente,empresa:t.empresa,venc:t.venc,total:t.total,remover:true}]); toast("Classificação desfeita; entra na próxima publicação."); },"Desfazer"); }
 
 /* ---------- modo apresentação (visual do portal do conselho) ---------- */
 let SLIDE=0, SLIDES=[];

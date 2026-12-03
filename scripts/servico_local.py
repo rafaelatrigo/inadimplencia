@@ -102,13 +102,15 @@ def tratar(corpo):
             st = it.get("status", "")
             if st and st not in validos: raise ValueError(f"Status inválido: {st}")
             if k in por_chave:
-                por_chave[k].update(status=st, obs=it.get("obs", por_chave[k].get("obs", "")))
+                por_chave[k].update(status=st, obs=it.get("obs", por_chave[k].get("obs", "")), origem="painel", por=it.get("por", por_chave[k].get("por", "")),
+                                    tratado_em=it.get("tratado_em") or datetime.datetime.now().isoformat(timespec="seconds"))
             else:
                 base = retrato.get(k) or sienge.get(k)
                 if not base: raise ValueError(f"Título {k} não está na base atual.")
                 novo = {x: base.get(x) for x in ("chave", "venc", "cliente", "cd_cliente", "documento", "titulo", "parc", "tc",
                                                   "unid", "valor_original", "total", "dias", "empresa", "cd_empresa")}
-                novo.update(status=st, obs=it.get("obs", ""), tratado_em=datetime.date.today().isoformat(), origem="painel")
+                novo.update(status=st, obs=it.get("obs", ""), tratado_em=it.get("tratado_em") or datetime.datetime.now().isoformat(timespec="seconds"),
+                            origem="painel", por=it.get("por", ""))
                 por_chave[k] = novo
             feitos += 1
         gravar_json(dados / "tratados.json", list(por_chave.values()))
@@ -183,6 +185,43 @@ def observar():
             log(f"Observador: {e}")
 
 
+def sincronizar_online():
+    """Classificações feitas pelo painel em qualquer computador ficam numa planilha Google (Apps Script).
+    A cada poucos minutos traz as novas para dados/tratados.json (como se fossem feitas aqui) e publica."""
+    import urllib.request, urllib.parse
+    co = cfg().get("classificacao_online") or {}
+    if not co.get("url") or not co.get("token_leitura"): return 0
+    url = co["url"] + "?" + urllib.parse.urlencode({"t": co["token_leitura"], "acao": "listar"})
+    with urllib.request.urlopen(url, timeout=40) as r:
+        resp = json.loads(r.read().decode("utf-8"))
+    if not resp.get("ok"): raise RuntimeError(f"planilha online respondeu {resp}")
+    dados = pasta_dados(); f_ap = dados / "online_aplicados.json"
+    aplicados = set(ler_json(f_ap, []))
+    novos = sorted([i for i in resp.get("itens", []) if i.get("id") and i["id"] not in aplicados], key=lambda i: str(i.get("registrado_em")))
+    if not novos: return 0
+    feitos = 0
+    for i in novos:
+        it = {"chave": str(i.get("chave") or ""), "status": str(i.get("status") or ""), "obs": str(i.get("obs") or ""),
+              "por": str(i.get("usuario") or ""), "tratado_em": str(i.get("registrado_em") or "")[:19], "remover": i.get("acao") == "remover"}
+        try: feitos += tratar({"itens": [it]})
+        except Exception as e: log(f"Classificação online ignorada ({it['chave']}): {e}")
+        aplicados.add(i["id"])
+    gravar_json(f_ap, sorted(aplicados))
+    log(f"Classificação online: {len(novos)} registro(s) novo(s), {feitos} aplicado(s)")
+    return feitos
+
+
+def observar_online():
+    intervalo = int((cfg().get("classificacao_online") or {}).get("intervalo_segundos", 180)); erro_ant = None
+    while True:
+        try:
+            if sincronizar_online(): publicar("classificação pelo painel", so_se_mudou=False)
+            erro_ant = None
+        except Exception as e:
+            if str(e) != erro_ant: log(f"Classificação online: não consegui ler ({e})"); erro_ant = str(e)
+        time.sleep(intervalo)
+
+
 # ---------- servidor HTTP local ----------
 class Handler(BaseHTTPRequestHandler):
     def origem_ok(self):
@@ -247,4 +286,5 @@ if __name__ == "__main__":
     log(f"Serviço local iniciado em http://127.0.0.1:{porta}")
     if "--sem-observador" not in sys.argv:
         threading.Thread(target=observar, daemon=True).start()
+        threading.Thread(target=observar_online, daemon=True).start()
     srv.serve_forever()
