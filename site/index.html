@@ -798,7 +798,7 @@ function renderRec(){
   const tr=D.tratados.filter(okE), cx=c=>tr.filter(t=>t.caixa===c);
   const agu=cx("Aguardando compensação").filter(t=>t.no_sienge), dist=cx("Distrato"), sem=cx("Sem status");
   const pt=agu.filter(t=>t.status==="Pagamento em Trânsito"), rn=agu.filter(t=>t.status==="Renegociação"), outros=agu.filter(t=>t.status!=="Pagamento em Trânsito"&&t.status!=="Renegociação");
-  $("recSub").innerHTML=`<b>Recuperado</b> = títulos que estavam na base de ${fmtD(D.data_anterior)}, não estão mais no Contas a Receber do Sienge de ${fmtD(D.data_base)} (foram pagos) e <b>não</b> foram tratados. Título que só saiu da base pela regra dos 10 dias continua em aberto e não conta. Os Tratados não-distrato ficam como <b>aguardando compensação</b> enquanto o título ainda estiver no Contas a Receber do Sienge.`;
+  $("recSub").innerHTML=`<b>Recuperado</b> = títulos que estavam em cobrança ou em <b>pagamento em trânsito</b> em ${fmtD(D.data_anterior)} e não estão mais no Contas a Receber do Sienge de ${fmtD(D.data_base)} (foram pagos). Renegociação que sai do Sienge não conta (foi trocada por parcelas novas). Título que só saiu da base pela regra dos 10 dias continua em aberto e não conta. Os Tratados não-distrato ficam como <b>aguardando compensação</b> enquanto o título ainda estiver no Contas a Receber do Sienge.`;
   const V=v=>`${fmtMil(v)}<small>R$ mil</small>`;
   // denominador dos tratados: inadimplência total (com tratados) da semana atual, como no Resumo
   let tratAt=0; Object.entries(((D.em_tratamento||{}).atual||{}).por_empresa||{}).forEach(([e,v])=>{ if(st.emps.includes(e)) tratAt+=v.total; });
@@ -822,7 +822,7 @@ function renderRec(){
   if(RECSEL==="rec"){
     $("tRec").innerHTML=`<thead><tr><th>#</th><th class="l">Cliente</th><th class="l">Documento · parc.</th><th>TC</th><th>Vencimento</th><th>Valor recuperado</th><th>% do total</th><th>% do cliente</th></tr></thead><tbody>`+
       (lt.length?lt.map((t,i)=>{const doCli=soma(ant.filter(x=>x.cd_cliente===t.cd_cliente));
-        return `<tr><td>${i+1}</td><td class="cl">${esc(t.cliente)}${t.status!==undefined?` <span class="tag" style="background:#eef3f1;color:#004236" title="Estava nos tratados da semana anterior (${esc(t.status||"sem status")}) e saiu do Sienge">tratado: ${esc(t.status||"sem status")}</span>`:""}<span class="mini">${esc(nomeE(t.empresa))}</span></td><td class="l">${esc(t.documento)} · ${esc(t.parc)}</td><td>${esc(t.tc)}</td><td>${fmtD(t.venc)}</td><td>${fmtN(t.total)}</td><td>${fmtP(st_?t.total/st_:null)}</td><td>${fmtP(doCli?t.total/doCli:null)}</td></tr>`;}).join("")
+        return `<tr><td>${i+1}</td><td class="cl">${esc(t.cliente)}${t.status!==undefined?` <span class="tag" style="background:#eef3f1;color:#004236" title="Na semana anterior estava classificado como ${esc(t.status||"sem status")}; o pagamento compensou e o título saiu do Sienge">pago · estava em ${esc((t.status||"sem status").toLowerCase())}</span>`:""}<span class="mini">${esc(nomeE(t.empresa))}</span></td><td class="l">${esc(t.documento)} · ${esc(t.parc)}</td><td>${esc(t.tc)}</td><td>${fmtD(t.venc)}</td><td>${fmtN(t.total)}</td><td>${fmtP(st_?t.total/st_:null)}</td><td>${fmtP(doCli?t.total/doCli:null)}</td></tr>`;}).join("")
        :`<tr><td colspan="8" class="l" style="color:var(--muted)">Nenhum título recuperado nesta semana.</td></tr>`)+"</tbody>";
   } else {
     const dist_=RECSEL==="dist", cl=podeCl(), pend=cl?pendentesCl():{};
