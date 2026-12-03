@@ -1167,29 +1167,10 @@ function montarSlides(){
         `Distratos somam <b>${mk(soma(dist))}</b> em ${dist.length} títulos de ${cli(dist)} clientes.`,
         `<span style="color:#7d8b86;font-size:12px">Recuperado = título que estava na base de ${dB}, foi pago e não está mais no Contas a Receber do Sienge.</span>`]),{bege:true,st:"min-height:488px"})}
     </div></div>`);
-  // 4. % inadimplência
-  S.push(`<div class="sl">${topo("% Inadimplência sobre o Recebimento Esperado")}
-    <div class="sl-kpis" style="grid-template-columns:repeat(${PL.length+(PL.length>1?1:0)},1fr)">${PL.length>1?K("Consolidado · acumulado",pc(Tp.saldoAc,Tp.espAc),`${mk(Tp.saldoAc)} de ${mk(Tp.espAc)} esperados`,{dest:true}):""}${PL.map(l=>K(l.nome,pc(l.saldoAc,l.espAc),`${mesC(l.ini)} a ${mesC(l.fim)} · mês ${pc(l.saldoMes,l.espMes)}`)).join("")}</div>
-    <div class="sl-g" style="grid-template-columns:1.75fr 1fr">
-      ${P("Acumulado e mês de referência","Valores em R$ mil",`<table class="sl-t"><thead><tr><th class="l">Empreendimento</th><th>Esperado acum.</th><th>Inadimplente</th><th>%</th><th>Esperado ${mesC(MESREF)}</th><th>Vencido no mês</th><th>%</th></tr></thead><tbody>
-        ${PL.map(l=>`<tr><td class="l">${esc(l.nome)}<small>${mesC(l.ini)} a ${mesC(l.fim)}</small></td><td>${mk(l.espAc)}</td><td>${mk(l.saldoAc)}</td><td class="b">${pc(l.saldoAc,l.espAc)}</td><td>${l.espMes==null?"—":mk(l.espMes)}</td><td>${mk(l.saldoMes)}</td><td class="b">${pc(l.saldoMes,l.espMes)}</td></tr>`).join("")}
-        ${PL.length>1?`<tr class="tot"><td class="l">Consolidado</td><td>${mk(Tp.espAc)}</td><td>${mk(Tp.saldoAc)}</td><td>${pc(Tp.saldoAc,Tp.espAc)}</td><td>${mk(Tp.espMes)}</td><td>${mk(Tp.saldoMes)}</td><td>${pc(Tp.saldoMes,Tp.espMes)}</td></tr>`:""}</tbody></table>
-        <div class="sl-nota">Acumulado: do mês do título vencido mais antigo de cada empreendimento até ${mesL(MESREF)}. Inadimplente = saldo em cobrança de ${fmtD(D.data_base)}.</div>`,{st:"min-height:488px"})}
-      ${P("Comentários executivos","",COM([
-        PL.length>1?`A inadimplência acumulada consolidada é de <b>${pc(Tp.saldoAc,Tp.espAc)}</b> sobre ${mk(Tp.espAc)} de recebimento esperado.`:"",
-        (()=>{const m=[...PL].sort((p,q)=>(q.espAc?q.saldoAc/q.espAc:0)-(p.espAc?p.saldoAc/p.espAc:0))[0]; return m?`Maior índice: <b>${esc(m.nome)}</b>, com ${pc(m.saldoAc,m.espAc)} acumulado.`:"";})(),
-        `No mês de ${mesL(MESREF).toLowerCase()}, o vencido e não pago representa <b>${pc(Tp.saldoMes,Tp.espMes)}</b> do esperado.`]),{bege:true,st:"min-height:488px"})}
-    </div></div>`);
-  // 6. aging + tipo
+  // 4. aging + tipo
   const fa=FAIXAS.map(([n,f])=>{const x=a.filter(t=>!t.subjudice&&f(t)), y=b.filter(t=>!t.subjudice&&f(t)); return {n,a:soma(x),b:soma(y),q:x.length};});
   const tipos=[...new Set([...a.map(t=>t.tc),...b.map(t=>t.tc)])].map(tc=>({tc,a:soma(a.filter(t=>t.tc===tc)),b:soma(b.filter(t=>t.tc===tc)),q:a.filter(t=>t.tc===tc).length})).filter(l=>l.a||l.b).sort((p,q)=>q.a-p.a);
-  S.push(`<div class="sl">${topo("Aging e Tipo de Título")}
-    <div class="sl-kpis" style="grid-template-columns:repeat(4,1fr)">${fa.map((f,i)=>{const v=vs(f.a,f.b,dB);return K(f.n,mk(f.a),`${f.q} títulos · ${v.t}`,{dest:i===3,c:v.c});}).join("")}</div>
-    <div class="sl-g" style="grid-template-columns:1.2fr 1fr">
-      ${P("Aging por faixa de atraso",`Atual (verde) × ${dB} (cinza) · R$ mil`,BARS(fa.map(f=>({lab:f.n,v:f.a,b:f.b,txt:mk0(f.a)})),330,{par:true}),{st:"min-height:488px"})}
-      ${P("Tipo de título","Valores em R$ mil",tipos.map(l=>LIN(TIPOS[l.tc]||l.tc,l.tc,mk(l.a),sa?l.a/sa:0,`${pc(l.a,sa)} do saldo · ${l.q} títulos · em ${dB}: ${mk(l.b)}`)).join("")+`<div class="sl-nota">Faixa de aging pelo maior atraso do cliente (dias ajustados).</div>`,{st:"min-height:488px"})}
-    </div></div>`);
-  // 7. maiores clientes
+  // 4. maiores clientes
   const pa=porCliente(a), pb=porCliente(b);
   const C=[...pa.values()].map(o=>({...o,v:soma(o.tit),vb:pb.has(o.cd)?soma(pb.get(o.cd).tit):0,at:Math.max(...o.tit.map(t=>t.dias_aj)),s:statusCli(o.cd)})).sort((p,q)=>q.v-p.v), Ct=C.slice(0,10), s10=soma(Ct,o=>o.v);
   S.push(`<div class="sl">${topo("Maiores Clientes Inadimplentes")}
