@@ -18,7 +18,7 @@ demais classificações valem uma semana (o título volta para a Base Atual sem 
 os Distratos classificados pelo painel que ainda não estão na aba entram nela. As classificações da semana que passou
 são gravadas na planilha da semana anterior por fechar_semana.py (rodar ANTES deste script).
 """
-import sys, re, csv, zipfile, datetime, shutil, pathlib, warnings
+import sys, re, html, csv, zipfile, datetime, shutil, pathlib, warnings
 from collections import defaultdict
 from xml.sax.saxutils import escape
 import openpyxl
@@ -286,6 +286,79 @@ def main():
     x = re.sub(r'(<autoFilter ref="A1:[A-Z]+)(\d+)', lambda m: m.group(1) + str(max(n_t, 2)), x)
     x = re.sub(r'(<dimension ref="A1:[A-Z]+)(\d+)', lambda m: m.group(1) + str(max(int(m.group(2)), n_t)), x)
     gravar(A_TRAT, x)
+
+    # ---- _Calc: lista de clientes a partir da linha 47 (Passo a Passo 5: "conferir na linha 47 se entrou ou saiu
+    #      algum cliente") = clientes da Base Atual + Base Anterior; alimenta o Top Inadimplentes ----
+    a_calc = next((t for k, t in abas.items() if k == "_Calc"), None)
+    if a_calc:
+        x = ler(a_calc)
+        clientes = list(dict.fromkeys([r["Cliente"].strip() for r in base] + [str(r[1]).strip() for r in base_old]))
+        lin_f = sorted(int(n) for n in re.findall(r'<c r="B(\d+)"[^>]*>\s*<f', x) if 47 <= int(n) < 160)
+        cap = [n for n in lin_f if n >= 47]
+        fim_cap = cap[0] - 1 if not cap else max(n for i, n in enumerate(cap) if n == cap[0] + i)
+        if len(clientes) > fim_cap - 46:
+            print(f"AVISO: _Calc tem fórmulas só até a linha {fim_cap} ({fim_cap - 46} clientes) e há {len(clientes)} clientes; "
+                  "o Top Inadimplentes vai ficar incompleto")
+        for i in range(47, fim_cap + 1):
+            nome_c = clientes[i - 47] if i - 47 < len(clientes) else None
+            m = re.search(r'(<row [^>]*?r="%d"[^>/]*)(/>|>(.*?)</row>)' % i, x, re.S)
+            if not m: continue
+            corpo = m.group(3) or ""
+            st = (re.findall(r'<c r="A%d"[^>]*?s="(\d+)"' % i, corpo) or [None])[0]
+            corpo = re.sub(r'<c r="A%d"(?:[^>/]|/(?!>))*?(?:/>|>.*?</c>)' % i, "", corpo, flags=re.S)
+            x = x[:m.start()] + m.group(1) + ">" + cel(f"A{i}", nome_c, st, True) + corpo + "</row>" + x[m.end():]
+        gravar(a_calc, x)
+
+    # ---- % Inadimplência: virada de mês (data de referência N11, esperado do mês atual/anterior e acumulado) ----
+    a_pct = next((t for k, t in abas.items() if "% Inadimpl" in k), None)
+    if a_pct:
+        wsp = wbv[a_pct]
+        ref = wsp["N11"].value
+        ref = ref.date() if isinstance(ref, datetime.datetime) else ref
+        if isinstance(ref, datetime.date) and (data.year, data.month) > (ref.year, ref.month):
+            import gerar_dados, calendar
+            pasta_b = pathlib.Path(arg("--boletagem") or (pathlib.Path(__file__).resolve().parent.parent / "entrada" / "boletagem"))
+            esp = {}
+            pdfs = sorted(pasta_b.rglob("*.pdf"), key=lambda f: f.stat().st_mtime) if pasta_b.exists() else []
+            for f in pdfs:
+                try:
+                    r = gerar_dados.ler_boletagem(f, cfg.get("esperado_excluir_clientes", []))
+                except Exception:
+                    r = None
+                if r: esp[(r["empresa"].upper(), r["mes"])] = (r["valor"], f.name)
+            mes = f"{data.year}-{data.month:02d}"
+            linhas_pct = {}
+            for ln in range(11, 14):
+                nome_l = str(wsp[f"B{ln}"].value or "").strip().upper()
+                cand = [(v, a_) for (e, m_), (v, a_) in esp.items() if m_ == mes and (e.startswith(nome_l) or nome_l.startswith(e))]
+                linhas_pct[ln] = cand[0] if cand else None
+            if (ref.year, ref.month) != (data.year, data.month) and all(linhas_pct.values()) and \
+               ((data.year * 12 + data.month) - (ref.year * 12 + ref.month)) == 1:
+                x = ler(a_pct)
+                def troca(xml, ref_c, novo):
+                    m = re.search(r'<c r="%s"((?:[^>/]|/(?!>))*?)(?:/>|>.*?</c>)' % ref_c, xml, re.S)
+                    st = (re.findall(r's="(\d+)"', m.group(1)) or [None])[0] if m else None
+                    c = novo(st)
+                    if m: return xml[:m.start()] + c + xml[m.end():]
+                    ln_ = re.sub(r"[A-Z]+", "", ref_c)
+                    mr = re.search(r'(<row [^>]*?r="%s"[^>]*>)' % ln_, xml)
+                    return xml[:mr.end()] + c + xml[mr.end():]
+                for ln, (v, arq) in linhas_pct.items():
+                    e_ant = wsp[f"E{ln}"].value
+                    mf = re.search(r'<c r="D%d"[^>]*>\s*<f>(.*?)</f>' % ln, x, re.S)
+                    base_d = html.unescape(mf.group(1)) if mf else repr(float(wsp[f"D{ln}"].value or 0))
+                    f_d = base_d + "+" + repr(round(v, 2))
+                    x = troca(x, f"D{ln}", lambda st, f_=f_d: formula(f"D{ln}", f_, st))
+                    x = troca(x, f"F{ln}", lambda st, e_=e_ant: cel(f"F{ln}", e_, st))
+                    x = troca(x, f"E{ln}", lambda st, v_=v: cel(f"E{ln}", round(v_, 2), st))
+                    print(f"% Inadimplência {wsp[f'B{ln}'].value}: esperado {mes} R$ {v:,.2f} ({arq}); mês anterior R$ {float(e_ant or 0):,.2f}")
+                ult_dia = datetime.date(data.year, data.month, calendar.monthrange(data.year, data.month)[1])
+                x = troca(x, "N11", lambda st: cel("N11", serial(ult_dia), st))
+                gravar(a_pct, x)
+                print(f"% Inadimplência: data de referência {ult_dia:%d/%m/%Y}")
+            else:
+                print(f"AVISO: % Inadimplência continua com referência {ref:%m/%Y}: faltam PDFs de recebíveis de {mes} "
+                      f"para {[wsp[f'B{l}'].value for l, v in linhas_pct.items() if not v]}")
 
     # ---- Variação Semanal: nova coluna ----
     x = ler(A_VAR)
