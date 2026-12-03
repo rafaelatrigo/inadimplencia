@@ -474,7 +474,16 @@ def montar():
             try: return datetime.datetime.fromisoformat(str(t.get("tratado_em") or "1900-01-01")[:19])
             except ValueError: return datetime.datetime(1900, 1, 1)
         trat_painel = [t for t in trat_painel if not (t["chave"] in k_pl and _quando(t) <= t_pl)]
-    por_chave = {t["chave"]: t for t in (P["tratados"] if P else [])}
+    # "Desfazer" feito no painel vale já, mesmo antes de a linha sair da aba Tratados (planilha aberta no Excel)
+    trat_pl = P["tratados"] if P else []
+    if P and plan:
+        t_pl_iso = datetime.datetime.fromtimestamp(plan[0].stat().st_mtime).isoformat(timespec="seconds")
+        desf = {}
+        for r in ler_json(DADOS / "tratados_removidos.json", []):
+            k = str(r.get("chave", "")).split("#")[0]
+            if str(r.get("em") or "") > t_pl_iso: desf[k] = max(desf.get(k, ""), str(r.get("em")))
+        trat_pl = [t for t in trat_pl if t["chave"].split("#")[0] not in desf]
+    por_chave = {t["chave"]: t for t in trat_pl}
     for t in trat_painel: por_chave[t["chave"]] = t
     tratados = list(por_chave.values())
     k_trat, k_painel = set(por_chave), {t["chave"] for t in trat_painel}
