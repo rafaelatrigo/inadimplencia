@@ -195,6 +195,17 @@ def hora_local(s):
     except Exception: return datetime.datetime.now().isoformat(timespec="seconds")
 
 
+def hora_confiavel(s):
+    """A planilha Google devolve o horário deslocado (fuso da planilha diferente do fuso do Apps Script). Como o serviço
+    busca a cada 3 min, se o horário vier mais de 1h longe de agora, vale a hora em que foi trazido."""
+    agora = datetime.datetime.now()
+    try:
+        h = datetime.datetime.fromisoformat(hora_local(s))
+        if abs((agora - h).total_seconds()) <= 3600: return h.isoformat(timespec="seconds")
+    except Exception: pass
+    return agora.isoformat(timespec="seconds")
+
+
 def planilha_da_semana():
     c = cfg(); pasta = c.get("pasta_planilha")
     if not pasta: return None
@@ -238,7 +249,7 @@ def sincronizar_online():
     feitos = 0
     for i in novos:
         it = {"chave": str(i.get("chave") or ""), "status": str(i.get("status") or ""), "obs": str(i.get("obs") or ""),
-              "por": str(i.get("usuario") or ""), "tratado_em": hora_local(i.get("registrado_em")), "remover": i.get("acao") == "remover"}
+              "por": str(i.get("usuario") or ""), "tratado_em": hora_confiavel(i.get("registrado_em")), "remover": i.get("acao") == "remover"}
         try: feitos += tratar({"itens": [it]})
         except Exception as e: log(f"Classificação online ignorada ({it['chave']}): {e}")
         aplicados.add(i["id"])

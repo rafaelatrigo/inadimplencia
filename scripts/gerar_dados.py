@@ -564,7 +564,7 @@ def montar():
         for v in visoes.values():
             if v.get("data_anterior") != plan[2].isoformat(): continue
             ja = {(t["chave"].split("#")[0], t["venc"]) for t in v["anterior"]}
-            na_base = {(t["chave"].split("#")[0], t["venc"]) for t in v["titulos"]}
+            na_base = {(t["chave"].split("#")[0], t["venc"]) for t in v["titulos"]} | {(t["chave"].split("#")[0], t.get("venc")) for t in tratados}
             em_aberto = {(t["chave"].split("#")[0], t["venc"]) for t in sienge}
             # igual à planilha: fica de fora quem segue em aberto no Sienge mas não voltou para a base (regra dos 10 dias)
             novos = [dict(t, subjudice=False) for t in extra if (t["chave"].split("#")[0], t["venc"]) not in ja
