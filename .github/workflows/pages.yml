@@ -27,5 +27,18 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+      # o GitHub às vezes ainda não "enxerga" o pacote recém-enviado (erro "No artifacts named github-pages"):
+      # espera e tenta de novo, até 2 vezes
       - id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - id: deployment2
+        if: steps.deployment.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.deployment.outcome == 'failure' && steps.deployment2.outcome == 'failure'
+        run: sleep 60
+      - if: steps.deployment.outcome == 'failure' && steps.deployment2.outcome == 'failure'
         uses: actions/deploy-pages@v4
