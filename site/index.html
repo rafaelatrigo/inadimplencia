@@ -824,14 +824,17 @@ function renderRec(){
         return `<tr><td>${i+1}</td><td class="cl">${esc(t.cliente)}<span class="mini">${esc(nomeE(t.empresa))}</span></td><td class="l">${esc(t.documento)} · ${esc(t.parc)}</td><td>${esc(t.tc)}</td><td>${fmtD(t.venc)}</td><td>${fmtN(t.total)}</td><td>${fmtP(st_?t.total/st_:null)}</td><td>${fmtP(doCli?t.total/doCli:null)}</td></tr>`;}).join("")
        :`<tr><td colspan="8" class="l" style="color:var(--muted)">Nenhum título recuperado nesta semana.</td></tr>`)+"</tbody>";
   } else {
-    const dist_=RECSEL==="dist", cl=podeCl();
+    const dist_=RECSEL==="dist", cl=podeCl(), pend=cl?pendentesCl():{};
+    const tagPend=o=>{const ps=o.tit.filter(t=>pend[t.chave]); if(!ps.length) return "";
+      const d=ps.filter(t=>pend[t.chave].remover).length, a=ps.length-d;
+      return `<span class="tag pend" title="Já foi salvo; entra no painel na próxima publicação (uns 3 a 6 minutos)">aguardando publicação: ${[d?`${d} desfeita(s)`:"",a?`${a} alterada(s)`:""].filter(Boolean).join(", ")}</span><br>`;};
     const gr=[...porCliente(lt).values()].map(o=>({...o,v:soma(o.tit),ab:o.tit.filter(t=>t.no_sienge).length,
       obs:[...new Set(o.tit.map(t=>String(t.obs||"").replace(/\s*\(painel:[^)]*\)\s*$/,"").trim()).filter(Boolean))].join(" · ")})).sort((x,y)=>y.v-x.v);
     $("tRec").innerHTML=`<thead><tr><th>#</th><th class="l">Cliente</th><th class="l">Títulos</th><th>Total</th><th>% do total</th>${dist_?'<th class="l">No Sienge</th>':""}${cl?'<th class="l">Classificação</th>':""}<th class="l">Observação</th></tr></thead><tbody>`+
       (gr.length?gr.map((o,i)=>`<tr><td>${i+1}</td><td class="cl">${esc(o.nome)}<span class="mini">${esc([...o.emp].map(nomeE).join(", "))}</span></td>
         <td class="l wrap" style="max-width:260px">${o.tit.length}<span class="mini">${o.tit.slice().sort((x,y)=>x.venc.localeCompare(y.venc)).map(t=>esc(t.parc)).join(", ")}</span></td><td>${fmtN(o.v)}</td><td>${fmtP(st_?o.v/st_:null)}</td>
         ${dist_?`<td class="l">${o.ab===o.tit.length?"em aberto":o.ab?`${o.ab} em aberto`:"já saiu"}</td>`:""}
-        ${cl?`<td style="white-space:nowrap">${o.ab?`<button type="button" class="btnc" data-lote="alt" data-cd="${esc(o.cd)}" title="Muda o status ou a observação das parcelas que você marcar">Alterar</button> <button type="button" class="btnc" data-lote="desf" data-cd="${esc(o.cd)}" title="Tira a classificação das parcelas que você marcar">Desfazer</button>`:'<span class="mini">já saiu do Sienge</span>'}</td>`:""}
+        ${cl?`<td style="white-space:nowrap">${tagPend(o)}${o.ab?`<button type="button" class="btnc" data-lote="alt" data-cd="${esc(o.cd)}" title="Muda o status ou a observação das parcelas que você marcar">Alterar</button> <button type="button" class="btnc" data-lote="desf" data-cd="${esc(o.cd)}" title="Tira a classificação das parcelas que você marcar">Desfazer</button>`:'<span class="mini">já saiu do Sienge</span>'}</td>`:""}
         <td class="wrap">${esc(o.obs)}</td></tr>`).join("")
        :`<tr><td colspan="8" class="l" style="color:var(--muted)">Nenhum título.</td></tr>`)+"</tbody>";
     $("tRec").querySelectorAll("button[data-lote]").forEach(b=>b.onclick=()=>{const o=gr.find(x=>String(x.cd)===b.dataset.cd); if(o) loteCl(o,b.dataset.lote,L.t);});
@@ -840,11 +843,11 @@ function renderRec(){
 
 /* Alterar / Desfazer várias parcelas de um cliente de uma vez */
 function loteCl(o,modo,rot){ const sts=D.status_tratados||["Distrato","Pagamento em Trânsito","Renegociação","Outros"];
-  const tit=o.tit.slice().sort((x,y)=>x.venc.localeCompare(y.venc)), desf=modo==="desf";
+  const tit=o.tit.slice().sort((x,y)=>x.venc.localeCompare(y.venc)), desf=modo==="desf", pd=pendentesCl();
   const st0=tit[0]&&tit[0].status, obs0=[...new Set(tit.map(t=>String(t.obs||"").replace(/\s*\(painel:[^)]*\)\s*$/,"").trim()))];
   dlg(`${desf?"Desfazer classificação":"Alterar classificação"} · ${o.nome}`,`${esc(rot)} · ${tit.length} título(s) · ${fmtR(soma(tit))} · marque as parcelas`,
     `<table><thead><tr><th class="l"><input type="checkbox" id="loteTodos" aria-label="Marcar todas"></th><th class="l">Documento · parcela</th><th>Vencimento</th><th>Total</th><th class="l">Status</th></tr></thead><tbody>
-      ${tit.map((t,i)=>`<tr><td class="l"><input type="checkbox" class="loteT" data-i="${i}" ${t.no_sienge?"":"disabled"} aria-label="${esc(t.documento)} ${esc(t.parc)}"></td><td class="l">${esc(t.documento)} · ${esc(t.parc)}</td><td>${fmtD(t.venc)}</td><td>${fmtN(t.total)}</td><td class="l">${esc(t.status||"")}${t.no_sienge?"":' <span class="mini">já saiu do Sienge</span>'}</td></tr>`).join("")}</tbody></table>
+      ${tit.map((t,i)=>`<tr><td class="l"><input type="checkbox" class="loteT" data-i="${i}" ${t.no_sienge?"":"disabled"} aria-label="${esc(t.documento)} ${esc(t.parc)}"></td><td class="l">${esc(t.documento)} · ${esc(t.parc)}</td><td>${fmtD(t.venc)}</td><td>${fmtN(t.total)}</td><td class="l">${esc(t.status||"")}${t.no_sienge?"":' <span class="mini">já saiu do Sienge</span>'}${pd[t.chave]?` <span class="tag pend">aguardando publicação: ${pd[t.chave].remover?"desfeita":esc(pd[t.chave].status)}</span>`:""}</td></tr>`).join("")}</tbody></table>
      ${desf?`<p style="margin-top:10px">As parcelas marcadas deixam de ser tratadas e voltam para a base de inadimplência, sem status.</p>`
       :`<label for="clsSt">Novo status</label><select id="clsSt">${sts.map(x=>`<option${x===st0?" selected":""}>${esc(x)}</option>`).join("")}</select>
         <label for="clsObs">Observação</label><textarea id="clsObs" rows="3" maxlength="500">${esc(obs0.length===1?obs0[0]:"")}</textarea>`}
