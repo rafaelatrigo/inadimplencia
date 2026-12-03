@@ -580,8 +580,8 @@ def montar():
                      and not ((t["chave"].split("#")[0], t["venc"]) in em_aberto and (t["chave"].split("#")[0], t["venc"]) not in na_base)]
             if novos:
                 dias_ajustado(novos)
-                v["anterior"] = v["anterior"] + [enxuto(t) for t in novos]
-                v["anterior_inclui_tratados"] = len(novos)
+                # ficam à parte (a semana anterior continua igual à planilha dela); entram só na recuperação
+                v["anterior_trat"] = [dict(enxuto(t), status=t.get("status") or "") for t in novos]
 
     todos = [t for v in visoes.values() for t in v["titulos"] + v["anterior"]]
     emps_cfg = cfg["empreendimentos"]
@@ -593,7 +593,7 @@ def montar():
         "gerado_em": datetime.datetime.now().isoformat(timespec="seconds"),
         "visoes": visoes, "visao_padrao": padrao,
         # campos da visão padrão (compatibilidade e resumo no console)
-        "data_base": v0["data_base"], "data_anterior": v0["data_anterior"], "titulos": v0["titulos"], "anterior": v0["anterior"],
+        "data_base": v0["data_base"], "data_anterior": v0["data_anterior"], "titulos": v0["titulos"], "anterior": v0["anterior"], "anterior_trat": v0.get("anterior_trat", []),
         "semanal": v0["semanal"], "regra_dias": REGRA,
         "empreendimentos": empreendimentos,
         "tratados": trat_out,

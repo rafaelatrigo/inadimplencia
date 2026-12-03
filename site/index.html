@@ -584,7 +584,7 @@ function mesesRef(){
 function aplicarVisao(){
   if(!D.visoes) return;
   VIEW=D.visao_padrao;   /* uma base só: a automática do Sienge (a planilha entra nos Tratados, status, sub judice e na conferência) */
-  const v=D.visoes[VIEW]; Object.assign(D,{titulos:v.titulos,anterior:v.anterior,data_base:v.data_base,data_anterior:v.data_anterior,semanal:v.semanal});
+  const v=D.visoes[VIEW]; Object.assign(D,{titulos:v.titulos,anterior:v.anterior,anterior_trat:v.anterior_trat||[],data_base:v.data_base,data_anterior:v.data_anterior,semanal:v.semanal});
   D.fontes.contas_receber=v.fonte;
   const ks=Object.keys(D.visoes); $("secVis").classList.add("hidden"); $("fVis").className="fgrid";
   $("fVis").innerHTML=ks.map(k=>`<button type="button" class="fbtn" aria-pressed="${k===VIEW}">${esc(D.visoes[k].rotulo)}<span class="mini" style="margin-left:auto">${fmtD(D.visoes[k].data_base).slice(0,5)}</span></button>`).join("");
@@ -606,7 +606,7 @@ function init(){
   SEL.clear(); listaEmp(); render();
 }
 window.addEventListener("resize",()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>D&&renderSem(),120)});
-const AT=()=>D.titulos.filter(okE), AN=()=>D.anterior.filter(okE);
+const AT=()=>D.titulos.filter(okE), AN=()=>D.anterior.filter(okE), ANT=()=>(D.anterior_trat||[]).filter(okE);
 const statusCli=cd=>(D.cobranca&&D.cobranca.status[cd])||null;
 function render(){renderAnt();renderResumo();renderConf();renderPct();renderSem();renderEmp();renderAging();renderTipo();renderTop();renderRec();renderBase();renderTrat();renderAvisos();}
 
@@ -793,7 +793,7 @@ let RECSEL="rec";
 function renderRec(){
   const ka=new Set(D.titulos.map(t=>t.chave)), kt=new Set(D.tratados.map(t=>t.chave));
   const kb=c=>String(c).split("#")[0], ab=D.abertos?new Set(D.abertos):null;
-  const ant=AN(), rec=ant.filter(t=>!ka.has(t.chave)&&!kt.has(t.chave)&&!kt.has(kb(t.chave))&&!(ab&&ab.has(kb(t.chave)+"|"+t.venc))), sb=soma(ant), sr=soma(rec);
+  const antT=ANT(), ant=AN().concat(antT), rec=ant.filter(t=>!ka.has(t.chave)&&!kt.has(t.chave)&&!kt.has(kb(t.chave))&&!(ab&&ab.has(kb(t.chave)+"|"+t.venc))), sb=soma(ant), sr=soma(rec);
   const tr=D.tratados.filter(okE), cx=c=>tr.filter(t=>t.caixa===c);
   const agu=cx("Aguardando compensação").filter(t=>t.no_sienge), dist=cx("Distrato"), sem=cx("Sem status");
   const pt=agu.filter(t=>t.status==="Pagamento em Trânsito"), rn=agu.filter(t=>t.status==="Renegociação"), outros=agu.filter(t=>t.status!=="Pagamento em Trânsito"&&t.status!=="Renegociação");
@@ -802,7 +802,7 @@ function renderRec(){
   // denominador dos tratados: inadimplência total (com tratados) da semana atual, como no Resumo
   let tratAt=0; Object.entries(((D.em_tratamento||{}).atual||{}).por_empresa||{}).forEach(([e,v])=>{ if(st.emps.includes(e)) tratAt+=v.total; });
   const totCom=soma(D.titulos.filter(okE))+tratAt, dA=fmtD(D.data_base).slice(0,5), dB=fmtD(D.data_anterior).slice(0,5);
-  const SEL={rec:{l:rec,val:sr,den:sb,kp:"% recuperação",sp:`do saldo de ${dB}`,tp:"Recuperado ÷ saldo da semana anterior",kc:"Clientes regularizados",sc:"com título recuperado"},
+  const SEL={rec:{l:rec,val:sr,den:sb,kp:"% recuperação",sp:antT.length?`do saldo de ${dB} + aguardando compensação`:`do saldo de ${dB}`,tp:"Recuperado ÷ (saldo em cobrança + tratados aguardando compensação da semana anterior)",kc:"Clientes regularizados",sc:"com título recuperado"},
     pt:{l:pt,val:soma(pt),den:totCom,kp:"% pagamento em trânsito",sp:`da inadimplência total de ${dA}`,tp:"Pagamento em trânsito ÷ inadimplência total (com tratados) da semana atual",kc:"Clientes em trânsito",sc:"com pagamento em trânsito"},
     rn:{l:rn,val:soma(rn),den:totCom,kp:"% renegociação",sp:`da inadimplência total de ${dA}`,tp:"Renegociação ÷ inadimplência total (com tratados) da semana atual",kc:"Clientes em renegociação",sc:"com título em renegociação"},
     dist:{l:dist,val:soma(dist),den:totCom,kp:"% distrato",sp:`da inadimplência total de ${dA}`,tp:"Distrato ÷ inadimplência total (com tratados) da semana atual",kc:"Clientes em distrato",sc:"com título em distrato"}}[RECSEL];
@@ -821,7 +821,7 @@ function renderRec(){
   if(RECSEL==="rec"){
     $("tRec").innerHTML=`<thead><tr><th>#</th><th class="l">Cliente</th><th class="l">Documento · parc.</th><th>TC</th><th>Vencimento</th><th>Valor recuperado</th><th>% do total</th><th>% do cliente</th></tr></thead><tbody>`+
       (lt.length?lt.map((t,i)=>{const doCli=soma(ant.filter(x=>x.cd_cliente===t.cd_cliente));
-        return `<tr><td>${i+1}</td><td class="cl">${esc(t.cliente)}<span class="mini">${esc(nomeE(t.empresa))}</span></td><td class="l">${esc(t.documento)} · ${esc(t.parc)}</td><td>${esc(t.tc)}</td><td>${fmtD(t.venc)}</td><td>${fmtN(t.total)}</td><td>${fmtP(st_?t.total/st_:null)}</td><td>${fmtP(doCli?t.total/doCli:null)}</td></tr>`;}).join("")
+        return `<tr><td>${i+1}</td><td class="cl">${esc(t.cliente)}${t.status!==undefined?` <span class="tag" style="background:#eef3f1;color:#004236" title="Estava nos tratados da semana anterior (${esc(t.status||"sem status")}) e saiu do Sienge">tratado: ${esc(t.status||"sem status")}</span>`:""}<span class="mini">${esc(nomeE(t.empresa))}</span></td><td class="l">${esc(t.documento)} · ${esc(t.parc)}</td><td>${esc(t.tc)}</td><td>${fmtD(t.venc)}</td><td>${fmtN(t.total)}</td><td>${fmtP(st_?t.total/st_:null)}</td><td>${fmtP(doCli?t.total/doCli:null)}</td></tr>`;}).join("")
        :`<tr><td colspan="8" class="l" style="color:var(--muted)">Nenhum título recuperado nesta semana.</td></tr>`)+"</tbody>";
   } else {
     const dist_=RECSEL==="dist", cl=podeCl(), pend=cl?pendentesCl():{};
@@ -1104,7 +1104,8 @@ function montarSlides(){
   const a=AT(), b=AN(), sa=soma(a), sb=soma(b), ta=emTrat("atual")||{total:0,n:0,status:{}}, tb=emTrat("anterior");
   const tot=sa+ta.total, totb=tb?sb+tb.total:null, n90=soma(a.filter(t=>t.dias_aj>90)), dB=fmtD(D.data_anterior).slice(0,5), dA=fmtD(D.data_base).slice(0,5);
   const ka=new Set(D.titulos.map(t=>t.chave)), kt=new Set(D.tratados.map(t=>t.chave)), kb=c=>String(c).split("#")[0], ab=D.abertos?new Set(D.abertos):null;
-  const rec=b.filter(t=>!ka.has(t.chave)&&!kt.has(t.chave)&&!kt.has(kb(t.chave))&&!(ab&&ab.has(kb(t.chave)+"|"+t.venc))).sort((x,y)=>y.total-x.total), sr=soma(rec);
+  const bR=b.concat(ANT()), sbr=soma(bR);
+  const rec=bR.filter(t=>!ka.has(t.chave)&&!kt.has(t.chave)&&!kt.has(kb(t.chave))&&!(ab&&ab.has(kb(t.chave)+"|"+t.venc))).sort((x,y)=>y.total-x.total), sr=soma(rec);
   const tr=D.tratados.filter(okE), agu=tr.filter(t=>t.caixa==="Aguardando compensação"&&t.no_sienge), dist=tr.filter(t=>t.caixa==="Distrato");
   const pt=agu.filter(t=>t.status==="Pagamento em Trânsito"), rn=agu.filter(t=>t.status==="Renegociação");
   const cli=arr=>new Set(arr.map(t=>t.cd_cliente||t.cliente)).size;
@@ -1115,7 +1116,7 @@ function montarSlides(){
   S.push(`<div class="sl sl-capa"><img class="logo" src="logo.png" alt="Carozzo" onerror="this.style.display='none'">
     <div class="k">Acompanhamento semanal · Grupo Carozzo</div><h1>Inadimplência</h1><div class="linha"></div>
     <div class="d">Semana de <b>${fmtD(D.data_base)}</b> · comparativo com ${fmtD(D.data_anterior)} · ${esc(nomesEmp)}</div>
-    <div class="kp">${K("Inadimplência total",mk(tot),vT.t,{dest:true,c:vT.c})}${K("Em cobrança",mk(sa),vC.t,{c:vC.c})}${K("Recuperado na semana",mk(sr),`${rec.length} títulos · ${pc(sr,sb)} do saldo`)}</div>
+    <div class="kp">${K("Inadimplência total",mk(tot),vT.t,{dest:true,c:vT.c})}${K("Em cobrança",mk(sa),vC.t,{c:vC.c})}${K("Recuperado na semana",mk(sr),`${rec.length} títulos · ${pc(sr,sbr)} do saldo`)}</div>
     <div class="sl-pill pill">Uso interno</div></div>`);
   // 1. resumo
   const ult=D.semanal.slice(-8).map(s=>({lab:fmtD(s.data).slice(0,5),v:st.emps.reduce((x,e)=>x+(s.valores[e]||0),0)})); ult.forEach(u=>u.txt=mk0(u.v));
@@ -1140,12 +1141,12 @@ function montarSlides(){
   // 2. recuperação
   const top9=rec.slice(0,7);
   S.push(`<div class="sl">${topo("Recuperação de Crédito")}
-    <div class="sl-kpis" style="grid-template-columns:repeat(5,1fr)">${K("Recuperado na semana",mk(sr),`${rec.length} títulos · ${cli(rec)} clientes`,{dest:true})}${K("% recuperação",pc(sr,sb),`do saldo de ${dB}`)}${K("Pagamento em trânsito",mk(soma(pt)),`${pt.length} títulos · ${cli(pt)} clientes`)}${K("Renegociação",mk(soma(rn)),`${rn.length} títulos · ${cli(rn)} clientes`)}${K("Distrato",mk(soma(dist)),`${dist.length} títulos · ${cli(dist)} clientes`)}</div>
+    <div class="sl-kpis" style="grid-template-columns:repeat(5,1fr)">${K("Recuperado na semana",mk(sr),`${rec.length} títulos · ${cli(rec)} clientes`,{dest:true})}${K("% recuperação",pc(sr,sbr),`do saldo de ${dB}`)}${K("Pagamento em trânsito",mk(soma(pt)),`${pt.length} títulos · ${cli(pt)} clientes`)}${K("Renegociação",mk(soma(rn)),`${rn.length} títulos · ${cli(rn)} clientes`)}${K("Distrato",mk(soma(dist)),`${dist.length} títulos · ${cli(dist)} clientes`)}</div>
     <div class="sl-g" style="grid-template-columns:1.75fr 1fr">
       ${P("Títulos recuperados",rec.length>top9.length?`${top9.length} maiores de ${rec.length}`:"Valores em R$",`<table class="sl-t"><thead><tr><th class="l">Cliente</th><th class="l">Documento · parcela</th><th>Vencimento</th><th>Valor</th></tr></thead><tbody>
         ${top9.length?top9.map(t=>`<tr><td class="l">${esc(t.cliente)}<small>${esc(nomeE(t.empresa))}</small></td><td class="l">${esc(t.documento)} · ${esc(t.parc)}</td><td>${fmtD(t.venc)}</td><td class="b">${fmtN(t.total)}</td></tr>`).join(""):`<tr><td colspan="4" class="l">Nenhum título recuperado nesta semana.</td></tr>`}</tbody></table>`,{st:"min-height:488px"})}
       ${P("Comentários executivos","",COM([
-        `Foram recuperados <b>${mk(sr)}</b> na semana, ${pc(sr,sb)} do saldo em cobrança de ${dB}, em ${rec.length} títulos de ${cli(rec)} clientes${rec[0]?`; o maior foi ${esc(rec[0].cliente)} (${mk(rec[0].total)})`:""}.`,
+        `Foram recuperados <b>${mk(sr)}</b> na semana, ${pc(sr,sbr)} do saldo em cobrança de ${dB}, em ${rec.length} títulos de ${cli(rec)} clientes${rec[0]?`; o maior foi ${esc(rec[0].cliente)} (${mk(rec[0].total)})`:""}.`,
         `Aguardando compensação: <b>${mk(soma(pt)+soma(rn))}</b>, sendo ${mk(soma(rn))} em renegociação (${cli(rn)} clientes) e ${mk(soma(pt))} em pagamento em trânsito.`,
         `Distratos somam <b>${mk(soma(dist))}</b> em ${dist.length} títulos de ${cli(dist)} clientes.`,
         `<span style="color:#7d8b86;font-size:12px">Recuperado = título que estava na base de ${dB}, foi pago e não está mais no Contas a Receber do Sienge.</span>`]),{bege:true,st:"min-height:488px"})}

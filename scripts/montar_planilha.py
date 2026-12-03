@@ -176,17 +176,7 @@ def main():
     base = sorted([r for r in vis if maior[r["Cd Cliente"]] > REGRA],
                   key=lambda r: (r["Nome Empresa"], r["Cliente"], r["Data vecto"]))
     cab_csv = list(rows[0].keys())
-    # Base Anterior = Base Atual da semana passada + tratados não-Distrato da semana passada (as classificações valem uma
-    # semana): assim o que foi pago entra como recuperado. Fica de fora quem continua em aberto no Sienge mas não voltou
-    # para a Base Atual (regra dos 10 dias), para não contar como recuperado um título ainda em aberto.
-    abertos_kv = {(chave(r["Documento"], r["Parc"]), r["Data vecto"][:10]) for r in rows}
-    na_base = {(chave(r["Documento"], r["Parc"]), r["Data vecto"][:10]) for r in base}
-    ja_old = {(chave(r[3], parc_texto(r[5])), dt_iso(r[0])) for r in base_old}
-    n_trat_ant = 0
-    for t in trat_sairam:
-        kv = (chave(t[3], parc_texto(t[5])), dt_iso(t[0]))
-        if kv in ja_old or chave(t[3], parc_texto(t[5])) in IGN or (kv in abertos_kv and kv not in na_base): continue
-        base_old.append(t); ja_old.add(kv); n_trat_ant += 1
+    # Base Anterior = Base Atual da semana passada, igual à planilha dela (os tratados que saíram entram como recuperado só no painel)
 
     # ---- status da cobrança (PDF) ----
     status = {}
@@ -377,6 +367,13 @@ def main():
                 print(f"AVISO: % Inadimplência continua com referência {ref:%m/%Y}: faltam PDFs de recebíveis de {mes} "
                       f"para {[wsp[f'B{l}'].value for l, v in linhas_pct.items() if not v]}")
 
+    # ---- aviso: linhas auxiliares da Base Anterior na _Calc (recuperação título a título) ----
+    if a_calc:
+        lin_ant = [int(n) for n in re.findall(r"Base Anterior'!B(\d+)<", ler(a_calc))]
+        if lin_ant and n_old + 1 > max(lin_ant):
+            print(f"AVISO: a _Calc tem linhas auxiliares da Base Anterior só até a linha {max(lin_ant)} e a Base Anterior vai até {n_old + 1}; "
+                  "a Recuperação de Crédito da planilha não vai enxergar os últimos títulos")
+
     # ---- Variação Semanal: nova coluna ----
     x = ler(A_VAR)
     tot = defaultdict(float)
@@ -432,7 +429,7 @@ def main():
     shutil.rmtree(tmp)
     destino.replace(saida)
     print(f"OK: {saida.name} | Base Atual {n_new} títulos R$ {sum(float(r['Total'] or 0) for r in base):,.2f} | "
-          f"Base Anterior {n_old} (inclui {n_trat_ant} tratados não-Distrato da semana passada) | Tratados: {len(mantidos)} Distratos mantidos (valores de hoje) + {len(novos_trat)} pelo painel; {len(sairam)} saíram do Sienge | Posição {len(vistos)} clientes ({'com' if status else 'sem'} PDF de cobrança) | "
+          f"Base Anterior {n_old} | Tratados: {len(mantidos)} Distratos mantidos (valores de hoje) + {len(novos_trat)} pelo painel; {len(sairam)} saíram do Sienge | Posição {len(vistos)} clientes ({'com' if status else 'sem'} PDF de cobrança) | "
           f"Variação Semanal coluna {nova}: " + ", ".join(f"{NOMES_EMP.get(k, k)} {v/1000:,.0f}" for k, v in tot.items()))
 
 

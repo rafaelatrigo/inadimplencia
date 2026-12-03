@@ -78,3 +78,26 @@ def num_br(s):
 
 def dia_iso(d):
     return d.isoformat() if d else None
+
+
+def lista_clientes_calc(x_calc, clientes, inicio=47, cel=None):
+    """Aba _Calc: reescreve a lista de clientes a partir da linha 47 (alimenta o Top Inadimplentes) com `clientes`.
+    Usa só as linhas que já têm fórmula na coluna B. Devolve (xml, capacidade)."""
+    import re
+    from xml.sax.saxutils import escape as esc_
+    lin = sorted(int(n) for n in re.findall(r'<c r="B(\d+)"[^>]*>\s*<f', x_calc) if inicio <= int(n) < 160)
+    fim = inicio - 1
+    for n in lin:
+        if n == fim + 1: fim = n
+        elif n > fim + 1: break
+    for i in range(inicio, fim + 1):
+        nome_c = clientes[i - inicio] if i - inicio < len(clientes) else None
+        m = re.search(r'(<row [^>]*?r="%d"[^>/]*)(/>|>(.*?)</row>)' % i, x_calc, re.S)
+        if not m: continue
+        corpo = m.group(3) or ""
+        st = (re.findall(r'<c r="A%d"[^>]*?s="(\d+)"' % i, corpo) or [None])[0]
+        corpo = re.sub(r'<c r="A%d"(?:[^>/]|/(?!>))*?(?:/>|>.*?</c>)' % i, "", corpo, flags=re.S)
+        s_ = f' s="{st}"' if st else ""
+        c = (f'<c r="A{i}"{s_} t="inlineStr"><is><t xml:space="preserve">{esc_(nome_c)}</t></is></c>' if nome_c else f'<c r="A{i}"{s_}/>')
+        x_calc = x_calc[:m.start()] + m.group(1) + ">" + c + corpo + "</row>" + x_calc[m.end():]
+    return x_calc, fim - inicio + 1

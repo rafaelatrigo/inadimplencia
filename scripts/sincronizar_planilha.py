@@ -18,7 +18,7 @@ Usado pelo serviço local ao longo da semana e pela atualização de quinta ante
 import sys, re, json, zipfile, shutil, pathlib, datetime, warnings, os
 import openpyxl
 from xml.sax.saxutils import escape
-from comum import chave, parc_texto, cfg as ler_cfg
+from comum import lista_clientes_calc, chave, parc_texto, cfg as ler_cfg
 from montar_planilha import (arg, cel, formula, estilos_linha, atributos_linha, trocar_linhas, serial, num,
                              COLS, TEXTO, DATAS, IGN)
 
@@ -159,6 +159,16 @@ def sincronizar(f, trat, removidos, saida):
         cs.append(cel(f"AC{i}", r[28], es.get("AC"), True))
         lin.append(cs)
     gravar(A_TRAT, reescrever_tratados(x, lin))
+
+    # ---- _Calc: lista de clientes (linha 47+) = Base Atual + Base Anterior, para o Top Inadimplentes ----
+    a_calc = next((t for k, t in abas.items() if k == "_Calc"), None)
+    a_ant = next((t for k, t in abas.items() if "Base Anterior" in k), None)
+    if a_calc and a_calc in alvo:
+        ant_nomes = [str(r[1]).strip() for r in linhas(wbv[a_ant])] if a_ant else []
+        clientes = list(dict.fromkeys([str(r[1]).strip() for r in base_final] + ant_nomes))
+        xc, cap = lista_clientes_calc(ler(a_calc), clientes)
+        gravar(a_calc, xc)
+        if len(clientes) > cap: print(f"AVISO: _Calc comporta {cap} clientes e há {len(clientes)}; o Top Inadimplentes fica incompleto")
 
     # ---- intervalos da Base Atual nas outras abas; recálculo ao abrir ----
     nome_xml = re.escape("'" + escape(A_ATUAL).replace("'", "''") + "'!")
