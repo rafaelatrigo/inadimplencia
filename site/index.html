@@ -821,9 +821,10 @@ function renderRec(){
   } else {
     const dist_=RECSEL==="dist";
     $("tRec").innerHTML=`<thead><tr><th>#</th><th class="l">Cliente</th><th class="l">Documento · parc.</th><th>TC</th><th>Vencimento</th><th>Total</th><th>% do total</th>${dist_?'<th class="l">No Sienge</th>':""}<th class="l">Observação</th></tr></thead><tbody>`+
-      (lt.length?lt.map((t,i)=>`<tr><td>${i+1}</td><td class="cl">${esc(t.cliente)}<span class="mini">${esc(nomeE(t.empresa))}</span></td><td class="l">${esc(t.documento)} · ${esc(t.parc)}</td><td>${esc(t.tc||"")}</td><td>${fmtD(t.venc)}</td><td>${fmtN(t.total)}</td><td>${fmtP(st_?(t.total||0)/st_:null)}</td>${dist_?`<td class="l">${t.no_sienge?"em aberto":"já saiu"}</td>`:""}<td class="wrap">${esc(t.obs||"")}</td>${podeCl()?`<td>${t.origem==="painel"?`<button type="button" class="btnc" data-desf="${esc(t.chave)}" title="Tira a classificação: o título volta para a base de inadimplência">Desfazer</button>`:`<span class="mini" title="Classificado na planilha: para desfazer, apague a linha na aba Tratados">pela planilha</span>`}</td>`:""}</tr>`).join("")
+      (lt.length?lt.map((t,i)=>`<tr><td>${i+1}</td><td class="cl">${esc(t.cliente)}<span class="mini">${esc(nomeE(t.empresa))}</span></td><td class="l">${esc(t.documento)} · ${esc(t.parc)}</td><td>${esc(t.tc||"")}</td><td>${fmtD(t.venc)}</td><td>${fmtN(t.total)}</td><td>${fmtP(st_?(t.total||0)/st_:null)}</td>${dist_?`<td class="l">${t.no_sienge?"em aberto":"já saiu"}</td>`:""}<td class="wrap">${esc(t.obs||"")}</td>${podeCl()?`<td style="white-space:nowrap">${t.no_sienge?`<button type="button" class="btnc" data-alt="${esc(t.chave)}" title="Muda o status ou a observação">Alterar</button> <button type="button" class="btnc" data-desf="${esc(t.chave)}" title="Tira a classificação: o título volta para a base de inadimplência">Desfazer</button>`:`<span class="mini">já saiu do Sienge</span>`}</td>`:""}</tr>`).join("")
        :`<tr><td colspan="9" class="l" style="color:var(--muted)">Nenhum título.</td></tr>`)+"</tbody>";
     $("tRec").querySelectorAll("button[data-desf]").forEach(b=>b.onclick=()=>desfazerCl(lt.find(t=>t.chave===b.dataset.desf)));
+    $("tRec").querySelectorAll("button[data-alt]").forEach(b=>b.onclick=()=>alterarCl(lt.find(t=>t.chave===b.dataset.alt)));
   }
 }
 
@@ -1013,15 +1014,22 @@ function abrirCl(cd){
       ${tit.map((t,i)=>`<tr><td class="l"><input type="checkbox" class="clsT" data-i="${i}" checked aria-label="${esc(t.documento)} ${esc(t.parc)}"></td><td class="l">${esc(t.documento)} · ${esc(t.parc)}</td><td>${esc(t.tc)}</td><td>${fmtD(t.venc)}</td><td>${t.dias}</td><td>${fmtN(t.total)}</td></tr>`).join("")}</tbody></table>
      <label for="clsSt">Status</label><select id="clsSt">${sts.map(x=>`<option>${esc(x)}</option>`).join("")}</select>
      <label for="clsObs">Observação</label><textarea id="clsObs" rows="3" maxlength="500" placeholder="Ex.: pagamento previsto para 10/12; acordo de renegociação em assinatura"></textarea>
-     <p class="foot" style="margin-top:10px">Salvo agora; entra no painel na próxima publicação (em até uns 5 minutos, com o computador da Rafaela ligado) e na aba Tratados da planilha na atualização de quinta.</p>`,
+     <p class="foot" style="margin-top:10px">Entra no painel em até uns 5 minutos e na aba Tratados da planilha da semana assim que ela estiver fechada no Excel (com o computador da Rafaela ligado). Na quinta, só Distrato passa para a semana nova; os outros voltam sem status.</p>`,
     async()=>{ const sel=[...document.querySelectorAll(".clsT:checked")].map(c=>tit[+c.dataset.i]); if(!sel.length) throw new Error("Marque pelo menos um título.");
       const st=$("clsSt").value, obs=$("clsObs").value.trim();
       await enviarCl(sel.map(t=>({chave:t.chave,documento:t.documento,parc:t.parc,cliente:t.cliente,empresa:t.empresa,venc:t.venc,total:t.total,status:st,obs})));
       toast(`${sel.length} título(s) classificado(s) como ${st}.`); renderTop(); });
   $("clsTodos").onchange=e=>document.querySelectorAll(".clsT").forEach(c=>c.checked=e.target.checked); }
+function alterarCl(t){ if(!t) return; const sts=D.status_tratados||["Distrato","Pagamento em Trânsito","Renegociação","Outros"];
+  dlg("Alterar classificação",`${esc(t.cliente)} · ${esc(t.documento)} · ${esc(t.parc)} · ${fmtR(t.total)}`,
+    `<label for="clsSt">Status</label><select id="clsSt">${sts.map(x=>`<option${x===t.status?" selected":""}>${esc(x)}</option>`).join("")}</select>
+     <label for="clsObs">Observação</label><textarea id="clsObs" rows="3" maxlength="500">${esc(String(t.obs||"").replace(/\s*\(painel:[^)]*\)\s*$/,""))}</textarea>
+     <p class="foot" style="margin-top:10px">Vale para o painel na próxima publicação e para a aba Tratados da planilha da semana (assim que ela estiver fechada no Excel).</p>`,
+    async()=>{ const st=$("clsSt").value, obs=$("clsObs").value.trim();
+      await enviarCl([{chave:t.chave,documento:t.documento,parc:t.parc,cliente:t.cliente,empresa:t.empresa,venc:t.venc,total:t.total,status:st,obs}]); toast("Classificação alterada; entra na próxima publicação."); }); }
 function desfazerCl(t){ if(!t) return;
   dlg("Desfazer classificação",`${esc(t.cliente)} · ${esc(t.documento)} · ${esc(t.parc)} · ${fmtR(t.total)}`,
-    `<p>O título deixa de ser tratado (<b>${esc(t.status||"sem status")}</b>) e volta para a base de inadimplência na próxima publicação. Se ele já estiver na aba Tratados da planilha, apague a linha lá também.</p>`,
+    `<p>O título deixa de ser tratado (<b>${esc(t.status||"sem status")}</b>) e volta para a base de inadimplência na próxima publicação. A linha sai também da aba Tratados da planilha da semana (assim que ela estiver fechada no Excel).</p>`,
     async()=>{ await enviarCl([{chave:t.chave,documento:t.documento,parc:t.parc,cliente:t.cliente,empresa:t.empresa,venc:t.venc,total:t.total,remover:true}]); toast("Classificação desfeita; entra na próxima publicação."); },"Desfazer"); }
 
 /* ---------- modo apresentação (visual do portal do conselho) ---------- */

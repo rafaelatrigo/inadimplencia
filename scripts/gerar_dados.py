@@ -450,6 +450,12 @@ def montar():
     try: f_csv = achar_csv()
     except SystemExit: f_csv = None
     sienge = desambiguar(sem_ignorados(ler_csv(f_csv))) if f_csv else []
+    # Classificações do painel valem uma semana: na base nova (CSV mais recente) só continuam as de status que passa
+    # de semana (config "tratados_que_ficam", padrão Distrato) ou as feitas a partir da data dessa base.
+    if f_csv:
+        corte = data_do_arquivo(f_csv).isoformat()
+        ficam = {x.lower() for x in cfg.get("tratados_que_ficam", ["Distrato"])}
+        trat_painel = [t for t in trat_painel if str(t.get("status", "")).lower() in ficam or str(t.get("tratado_em") or "")[:10] >= corte]
     plan = achar_planilha() if usa_plan else None
     P = ler_planilha(plan[0]) if plan else None
     if plan and not P: plan = None

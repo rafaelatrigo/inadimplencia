@@ -98,6 +98,10 @@ def tratar(corpo):
             if not k: continue
             if it.get("remover"):
                 if k in por_chave: del por_chave[k]; feitos += 1
+                # registro do "desfazer" para tirar a linha também da aba Tratados do Excel
+                rem = ler_json(dados / "tratados_removidos.json", [])
+                rem.append({"chave": k, "em": it.get("tratado_em") or datetime.datetime.now().isoformat(timespec="seconds"), "por": it.get("por", "")})
+                gravar_json(dados / "tratados_removidos.json", rem[-500:])
                 continue
             st = it.get("status", "")
             if st and st not in validos: raise ValueError(f"Status inválido: {st}")
@@ -185,6 +189,38 @@ def observar():
             log(f"Observador: {e}")
 
 
+def hora_local(s):
+    """registrado_em da planilha Google vem em UTC (ex.: 2026-12-03T14:40:00.000Z) -> hora local sem fuso."""
+    try: return datetime.datetime.fromisoformat(str(s).replace("Z", "+00:00")).astimezone().replace(tzinfo=None).isoformat(timespec="seconds")
+    except Exception: return datetime.datetime.now().isoformat(timespec="seconds")
+
+
+def planilha_da_semana():
+    c = cfg(); pasta = c.get("pasta_planilha")
+    if not pasta: return None
+    def dt(f):
+        m = re.search(r"(\d{2})(\d{2})(\d{4})", f.stem)
+        return (m.group(3) + m.group(2) + m.group(1)) if m else ""
+    fs = [f for f in caminho(pasta).glob(c.get("padrao_planilha", "Inadimpl*Carozzo*.xlsx")) if not f.name.startswith("~$") and dt(f)]
+    return max(fs, key=dt) if fs else None
+
+
+def sincronizar_excel():
+    """Grava na planilha da semana as classificações feitas pelo painel. Planilha aberta no Excel: tenta de novo depois."""
+    f = planilha_da_semana(); pend = pasta_dados() / ".sync_planilha_pendente"
+    if not f: return
+    d = pasta_dados()
+    rc, saida = rodar([sys.executable, str(AQUI / "sincronizar_planilha.py"), "--planilha", str(f),
+                       "--tratados", str(d / "tratados.json"), "--removidos", str(d / "tratados_removidos.json")])
+    if rc == 3:
+        if not pend.exists(): log(f"Planilha {f.name} aberta no Excel: as classificações do painel vão para ela quando for fechada.")
+        pend.write_text(datetime.datetime.now().isoformat(), encoding="utf-8")
+    elif rc == 0:
+        if pend.exists(): pend.unlink()
+    else:
+        log(f"Não consegui gravar as classificações na planilha (veja acima)."); pend.write_text("erro", encoding="utf-8")
+
+
 def sincronizar_online():
     """Classificações feitas pelo painel em qualquer computador ficam numa planilha Google (Apps Script).
     A cada poucos minutos traz as novas para dados/tratados.json (como se fossem feitas aqui) e publica."""
@@ -202,7 +238,7 @@ def sincronizar_online():
     feitos = 0
     for i in novos:
         it = {"chave": str(i.get("chave") or ""), "status": str(i.get("status") or ""), "obs": str(i.get("obs") or ""),
-              "por": str(i.get("usuario") or ""), "tratado_em": str(i.get("registrado_em") or "")[:19], "remover": i.get("acao") == "remover"}
+              "por": str(i.get("usuario") or ""), "tratado_em": hora_local(i.get("registrado_em")), "remover": i.get("acao") == "remover"}
         try: feitos += tratar({"itens": [it]})
         except Exception as e: log(f"Classificação online ignorada ({it['chave']}): {e}")
         aplicados.add(i["id"])
@@ -215,7 +251,10 @@ def observar_online():
     intervalo = int((cfg().get("classificacao_online") or {}).get("intervalo_segundos", 180)); erro_ant = None
     while True:
         try:
-            if sincronizar_online(): publicar("classificação pelo painel", so_se_mudou=False)
+            if sincronizar_online():
+                sincronizar_excel(); publicar("classificação pelo painel", so_se_mudou=False)
+            elif (pasta_dados() / ".sync_planilha_pendente").exists():
+                sincronizar_excel()
             erro_ant = None
         except Exception as e:
             if str(e) != erro_ant: log(f"Classificação online: não consegui ler ({e})"); erro_ant = str(e)

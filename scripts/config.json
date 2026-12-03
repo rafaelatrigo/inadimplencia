@@ -71,5 +71,8 @@
   ],
   "pasta_antecipacoes": "entrada/antecipacoes",
   "antecipacao_meses": 2,
-  "antecipacao_inicio": "2025-08"
+  "antecipacao_inicio": "2025-08",
+  "tratados_que_ficam": [
+    "Distrato"
+  ]
 }

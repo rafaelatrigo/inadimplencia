@@ -13,8 +13,10 @@ O que faz (o mesmo passo a passo da planilha, sem copiar e colar):
 - Variação Semanal <- nova coluna da semana (R$ mil) e gráficos estendidos até ela
 - Fórmulas das outras abas: intervalos das bases ajustados ao novo número de linhas; o Excel recalcula ao abrir
 Os gráficos, imagens e formatação da planilha são preservados (edição direta do arquivo, sem regravar pelo openpyxl).
-A aba Tratados é mantida como está; com --tratados dados/tratados.json, os títulos classificados pelo painel (origem
-"painel") que ainda não estão na aba entram no fim dela (com status e observação) e saem da Base Atual.
+Aba Tratados: só passam para a semana nova as linhas com status em config "tratados_que_ficam" (padrão: Distrato); as
+demais classificações valem uma semana (o título volta para a Base Atual sem status). Com --tratados dados/tratados.json,
+os Distratos classificados pelo painel que ainda não estão na aba entram nela. As classificações da semana que passou
+são gravadas na planilha da semana anterior por fechar_semana.py (rodar ANTES deste script).
 """
 import sys, re, csv, zipfile, datetime, shutil, pathlib, warnings
 from collections import defaultdict
@@ -86,6 +88,37 @@ def trocar_linhas(xml, novas_linhas, ultima_col):
     return xml
 
 
+def compactar_tratados(x, manter):
+    """Aba Tratados: mantém nas colunas A..AC só as linhas `manter` (números de linha), subindo-as para o topo (linha 2+).
+    As outras colunas (ex.: AE/AF, listas de status) ficam onde estão."""
+    ini = x.index("<sheetData>") + len("<sheetData>"); fim = x.index("</sheetData>")
+    linhas_xml = re.findall(r'<row [^>]*?r="(\d+)"[^>]*?(?:/>|>.*?</row>)', x[ini:fim], re.S)
+    rows = {}
+    for m in re.finditer(r'(<row ([^>]*?)r="(\d+)"([^>]*?))(?:/>|>(.*?)</row>)', x[ini:fim], re.S):
+        n = int(m.group(3)); attrs = (m.group(2) + m.group(4)).strip()
+        cells = re.findall(r'<c r="([A-Z]+)\d+"((?:[^>/]|/(?!>))*?)(?:/>|>(.*?)</c>)', m.group(5) or "", re.S)
+        rows[n] = (attrs, [(c, a, v) for c, a, v in cells])
+    ci = openpyxl.utils.column_index_from_string; lim = ci("AC")
+    novos = {1: rows.get(1)} if 1 in rows else {}
+    movidas = {2 + j: [(c, a, v) for c, a, v in rows[src][1] if ci(c) <= lim] for j, src in enumerate(manter) if src in rows}
+    attr_padrao = rows[manter[0]][0] if manter and manter[0] in rows else (rows.get(2, ("", []))[0])
+    ult = max([n for n in rows if n > 1] + [1])
+    out = [] if 1 not in rows else [None]
+    corpo = []
+    for n in sorted(set(k for k in rows if k > 1) | set(movidas)):
+        outras = [(c, a, v) for c, a, v in rows.get(n, ("", []))[1] if ci(c) > lim]
+        cs = sorted(movidas.get(n, []) + outras, key=lambda t: ci(t[0]))
+        if not cs: continue
+        attrs = rows[n][0] if n in rows else attr_padrao
+        attrs = re.sub(r'\s*spans="[^"]*"', "", attrs)
+        corpo.append(f'<row r="{n}" {attrs}>' + "".join(f'<c r="{c}{n}"{a}' + (f'>{v}</c>' if v != "" else "/>") for c, a, v in cs) + "</row>")
+    m1 = re.search(r'<row [^>]*?r="1"[^>]*?(?:/>|>.*?</row>)', x[ini:fim], re.S)
+    x = x[:ini] + (m1.group(0) if m1 else "") + "".join(corpo) + x[fim:]
+    n_fim = 1 + len(movidas)
+    x = re.sub(r'(<autoFilter ref="A1:[A-Z]+)(\d+)', lambda m: m.group(1) + str(max(n_fim, 2)), x)
+    return x
+
+
 def main():
     f_ant, f_csv, f_cob = pathlib.Path(arg("--anterior")), pathlib.Path(arg("--csv")), arg("--cobranca")
     data = datetime.datetime.strptime(arg("--data"), "%d/%m/%Y").date()
@@ -101,7 +134,11 @@ def main():
     linhas = lambda ws: [r for r in ws.iter_rows(min_row=2, values_only=True) if r and r[0] and len(r) > 24 and r[3]]
 
     base_old = linhas(wbv[A_ATUAL])
-    k_trat = {chave(r[3], r[5]) for r in linhas(wbv[A_TRAT])}
+    FICAM = {x.lower() for x in cfg.get("tratados_que_ficam", ["Distrato"])}
+    manter_linhas, k_trat = [], set()
+    for n_lin, r in enumerate(wbv[A_TRAT].iter_rows(min_row=2, values_only=True), start=2):
+        if r and r[0] and len(r) > 24 and r[3] and len(r) > 27 and str(r[27] or "").strip().lower() in FICAM:
+            manter_linhas.append(n_lin); k_trat.add(chave(r[3], r[5]))
     pos_old = {}
     for r in wbv[A_POS].iter_rows(min_row=2, values_only=True):
         if r and len(r) > 5 and r[2] and r[5]: pos_old[str(r[2]).strip().upper()] = str(r[5])
@@ -115,7 +152,7 @@ def main():
         por_k = {chave(r["Documento"], r["Parc"]): r for r in rows}
         for t in json.load(open(arg("--tratados"), encoding="utf-8")):
             k = str(t.get("chave", "")).split("#")[0]
-            if t.get("origem") != "painel" or not t.get("status") or k in k_trat or k in IGN: continue
+            if t.get("origem") != "painel" or str(t.get("status", "")).lower() not in FICAM or k in k_trat or k in IGN: continue
             r = por_k.get(k)
             if r is None or r["Data vecto"][:10] > data.isoformat(): continue      # já saiu do Sienge ou ainda não venceu
             novos_trat.append((r, t)); k_trat.add(k)
@@ -197,6 +234,9 @@ def main():
                    + cel(f"F{i}", st, es.get("F"), True) + cel(f"G{i}", None, es.get("G")) + "</row>")
     gravar(A_POS, trocar_linhas(x, out, "G"))
 
+    # ---- Tratados: ficam só as linhas com status que passa de semana (Distrato), compactadas no topo ----
+    x = ler(A_TRAT)
+    gravar(A_TRAT, compactar_tratados(x, manter_linhas))
     # ---- Tratados: acrescenta os classificados pelo painel ----
     if novos_trat:
         x = ler(A_TRAT)
@@ -279,7 +319,7 @@ def main():
     shutil.rmtree(tmp)
     destino.replace(saida)
     print(f"OK: {saida.name} | Base Atual {n_new} títulos R$ {sum(float(r['Total'] or 0) for r in base):,.2f} | "
-          f"Base Anterior {n_old} | Tratados +{len(novos_trat)} pelo painel | Posição {len(vistos)} clientes ({'com' if status else 'sem'} PDF de cobrança) | "
+          f"Base Anterior {n_old} | Tratados: {len(manter_linhas)} mantidos (Distrato) + {len(novos_trat)} pelo painel | Posição {len(vistos)} clientes ({'com' if status else 'sem'} PDF de cobrança) | "
           f"Variação Semanal coluna {nova}: " + ", ".join(f"{NOMES_EMP.get(k, k)} {v/1000:,.0f}" for k, v in tot.items()))
 
 
