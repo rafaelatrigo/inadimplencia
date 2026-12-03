@@ -135,16 +135,27 @@ def main():
 
     base_old = linhas(wbv[A_ATUAL])
     FICAM = {x.lower() for x in cfg.get("tratados_que_ficam", ["Distrato"])}
-    manter_linhas, k_trat = [], set()
-    for n_lin, r in enumerate(wbv[A_TRAT].iter_rows(min_row=2, values_only=True), start=2):
-        if r and r[0] and len(r) > 24 and r[3] and len(r) > 27 and str(r[27] or "").strip().lower() in FICAM:
-            manter_linhas.append(n_lin); k_trat.add(chave(r[3], r[5]))
+    trat_ficam = [r for r in wbv[A_TRAT].iter_rows(min_row=2, values_only=True)
+                  if r and r[0] and len(r) > 27 and r[3] and str(r[27] or "").strip().lower() in FICAM]
     pos_old = {}
     for r in wbv[A_POS].iter_rows(min_row=2, values_only=True):
         if r and len(r) > 5 and r[2] and r[5]: pos_old[str(r[2]).strip().upper()] = str(r[5])
 
     # ---- nova base ----
     rows = list(csv.DictReader(open(f_csv, encoding="utf-8-sig")))
+    # Tratados que passam de semana (Distrato): entram com os valores do Sienge de hoje; os que saíram do Sienge não entram
+    def dt_iso(v):
+        return v.date().isoformat() if isinstance(v, datetime.datetime) else (v.isoformat() if isinstance(v, datetime.date) else str(v or "")[:10])
+    por_kv = {(chave(r["Documento"], r["Parc"]), r["Data vecto"][:10]): r for r in rows}
+    por_k1 = defaultdict(list)
+    for r in rows: por_k1[chave(r["Documento"], r["Parc"])].append(r)
+    mantidos, sairam, k_trat = [], [], set()
+    for t in trat_ficam:
+        k = chave(t[3], parc_texto(t[5]))
+        r = por_kv.get((k, dt_iso(t[0]))) or (por_k1[k][0] if len(por_k1.get(k, [])) == 1 else None)
+        if r is None or k in IGN:
+            sairam.append(t); continue
+        mantidos.append((r, t[26] if len(t) > 26 else None, t[27], t[28] if len(t) > 28 else None)); k_trat.add(k)
     # classificados pelo painel que ainda não estão na aba Tratados -> entram nela (e saem da Base Atual)
     novos_trat = []
     if arg("--tratados") and pathlib.Path(arg("--tratados")).exists():
@@ -234,35 +245,47 @@ def main():
                    + cel(f"F{i}", st, es.get("F"), True) + cel(f"G{i}", None, es.get("G")) + "</row>")
     gravar(A_POS, trocar_linhas(x, out, "G"))
 
-    # ---- Tratados: ficam só as linhas com status que passa de semana (Distrato), compactadas no topo ----
+    # ---- Tratados: limpa A..AC (AE/AF ficam) e grava Distratos mantidos + Distratos do painel com valores de hoje ----
     x = ler(A_TRAT)
-    gravar(A_TRAT, compactar_tratados(x, manter_linhas))
-    # ---- Tratados: acrescenta os classificados pelo painel ----
-    if novos_trat:
-        x = ler(A_TRAT)
-        ult = max(int(n) for n in re.findall(r'<row r="(\d+)"', x))
-        es = estilos_linha(x, ult); attr = atributos_linha(x, ult); out = []
-        for i, (r, t) in enumerate(novos_trat, start=ult + 1):
-            cs = []
-            for j, col in enumerate(COLS):
-                v = r[cab_csv[j]]
-                if col in DATAS and v: v = serial(v)
-                elif col == "F": v = parc_texto(v)
-                elif col not in TEXTO and num(v) is not None: v = num(v)
-                cs.append(cel(f"{col}{i}", v, es.get(col), forcar_texto=(col in TEXTO)))
-            obs = (t.get("obs") or "").strip()
-            quem = (t.get("por") or "").strip()
-            if quem: obs = (obs + " " if obs else "") + f"(painel: {quem} {str(t.get('tratado_em') or '')[:10]})"
-            cs.append(cel(f"Z{i}", num(r["Dias"]), es.get("Z")))
-            cs.append(cel(f"AA{i}", "Não", es.get("AA"), True))
-            cs.append(cel(f"AB{i}", t["status"], es.get("AB"), True))
-            cs.append(cel(f"AC{i}", obs or None, es.get("AC"), True))
-            out.append(f'<row r="{i}" {attr}>' + "".join(cs) + "</row>")
-        fim = x.index("</sheetData>"); x = x[:fim] + "".join(out) + x[fim:]
-        n_t = ult + len(out)
-        x = re.sub(r'(<dimension ref="A1:[A-Z]+)(\d+)', lambda m: m.group(1) + str(max(int(m.group(2)), n_t)), x)
-        x = re.sub(r'(<autoFilter ref="A1:[A-Z]+)(\d+)', lambda m: m.group(1) + str(n_t), x)
-        gravar(A_TRAT, x)
+    es = estilos_linha(x, 2); attr = atributos_linha(x, 2)
+    x = compactar_tratados(x, [])
+    linhas_t = list(mantidos)
+    for r, t in novos_trat:
+        obs = (t.get("obs") or "").strip(); quem = (t.get("por") or "").strip()
+        if quem: obs = (obs + " " if obs else "") + f"(painel: {quem} {str(t.get('tratado_em') or '')[:10]})"
+        linhas_t.append((r, "Não", t["status"], obs or None))
+    novas = {}
+    for i, (r, aa, ab, ac) in enumerate(linhas_t, start=2):
+        cs = []
+        for j, col in enumerate(COLS):
+            v = r[cab_csv[j]]
+            if col in DATAS and v: v = serial(v)
+            elif col == "F": v = parc_texto(v)
+            elif col not in TEXTO and num(v) is not None: v = num(v)
+            cs.append(cel(f"{col}{i}", v, es.get(col), forcar_texto=(col in TEXTO)))
+        cs.append(cel(f"Z{i}", num(r["Dias"]), es.get("Z")))
+        cs.append(cel(f"AA{i}", aa or "Não", es.get("AA"), True))
+        cs.append(cel(f"AB{i}", ab, es.get("AB"), True))
+        cs.append(cel(f"AC{i}", ac, es.get("AC"), True))
+        novas[i] = "".join(cs)
+    ini = x.index("<sheetData>") + len("<sheetData>"); fim = x.index("</sheetData>")
+    dados = x[ini:fim]
+    def junta(m):
+        n = int(m.group(2))
+        if n not in novas: return m.group(0)
+        c = novas.pop(n)
+        return (m.group(1) + ">" + c + "</row>") if m.group(0).endswith("/>") else m.group(1) + ">" + c + m.group(3) + "</row>"
+    dados = re.sub(r'(<row [^>]*?r="(\d+)"[^>/]*)(?:/>|>(.*?)</row>)', junta, dados, flags=re.S)
+    if novas:
+        partes = re.findall(r'<row [^>]*?r="\d+"[^>]*?(?:/>|>.*?</row>)', dados, re.S)
+        partes += [f'<row r="{n}" {attr}>{c}</row>' for n, c in novas.items()]
+        partes.sort(key=lambda p_: int(re.search(r'r="(\d+)"', p_).group(1)))
+        dados = "".join(partes)
+    x = x[:ini] + dados + x[fim:]
+    n_t = 1 + len(linhas_t)
+    x = re.sub(r'(<autoFilter ref="A1:[A-Z]+)(\d+)', lambda m: m.group(1) + str(max(n_t, 2)), x)
+    x = re.sub(r'(<dimension ref="A1:[A-Z]+)(\d+)', lambda m: m.group(1) + str(max(int(m.group(2)), n_t)), x)
+    gravar(A_TRAT, x)
 
     # ---- Variação Semanal: nova coluna ----
     x = ler(A_VAR)
@@ -319,7 +342,7 @@ def main():
     shutil.rmtree(tmp)
     destino.replace(saida)
     print(f"OK: {saida.name} | Base Atual {n_new} títulos R$ {sum(float(r['Total'] or 0) for r in base):,.2f} | "
-          f"Base Anterior {n_old} | Tratados: {len(manter_linhas)} mantidos (Distrato) + {len(novos_trat)} pelo painel | Posição {len(vistos)} clientes ({'com' if status else 'sem'} PDF de cobrança) | "
+          f"Base Anterior {n_old} | Tratados: {len(mantidos)} Distratos mantidos (valores de hoje) + {len(novos_trat)} pelo painel; {len(sairam)} saíram do Sienge | Posição {len(vistos)} clientes ({'com' if status else 'sem'} PDF de cobrança) | "
           f"Variação Semanal coluna {nova}: " + ", ".join(f"{NOMES_EMP.get(k, k)} {v/1000:,.0f}" for k, v in tot.items()))
 
 
