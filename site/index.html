@@ -764,10 +764,15 @@ function renderTipo(){
 }
 function porCliente(arr){const m=new Map(); arr.forEach(t=>{const k=t.cd_cliente; if(!m.has(k)) m.set(k,{cd:k,nome:t.cliente,emp:new Set(),tit:[]}); const o=m.get(k); o.emp.add(t.empresa); o.tit.push(t);}); return m;}
 let TOPSORT={k:"atraso",dir:-1};   /* padrão: maior atraso primeiro */
+/* tratados ainda em aberto no Sienge (para a classificação: aparecem na lista e no diálogo com o status atual) */
+const TRCL=()=>(D.tratados||[]).filter(t=>okE(t)&&t.no_sienge!==false);
+function tagTrat(tt){ const c={}; tt.forEach(t=>{const k=t.status||"Sem status"; c[k]=(c[k]||0)+1;});
+  return Object.entries(c).map(([k,n])=>`<span class="tag" style="background:#eef3f1;color:#004236" title="Títulos deste cliente já classificados como ${esc(k)}">${esc(k)} (${n})</span>`).join(" "); }
 function renderTop(){
-  const a=porCliente(AT()), b=porCliente(AN());
-  const L=[...a.values()].map(o=>{const s=statusCli(o.cd), v=soma(o.tit), vb=b.has(o.cd)?soma(b.get(o.cd).tit):0;
-    return {...o,v,vb,delta:vb?v-vb:null,n:o.tit.length,atraso:Math.max(...o.tit.map(t=>t.dias_aj)),st:s,stData:s?s.data:"",emps:[...o.emp].map(nomeE).join(", ")};});
+  const a=porCliente(AT()), b=porCliente(AN()), clM=podeCl(), tcm=porCliente(TRCL());
+  if(clM) tcm.forEach((o,k)=>{ if(!a.has(k)) a.set(k,{cd:k,nome:o.nome,emp:new Set(o.emp),tit:[],soTrat:true}); });
+  const L=[...a.values()].map(o=>{ if(o.soTrat){ const tt=tcm.get(o.cd).tit; return {...o,v:0,vb:b.has(o.cd)?soma(b.get(o.cd).tit):0,delta:null,n:0,atraso:Math.max(0,...tt.map(t=>t.dias||0)),st:statusCli(o.cd),stData:"",emps:[...o.emp].map(nomeE).join(", "),trat:tt}; }const s=statusCli(o.cd), v=soma(o.tit), vb=b.has(o.cd)?soma(b.get(o.cd).tit):0;
+    return {...o,v,vb,delta:vb?v-vb:null,n:o.tit.length,atraso:Math.max(...o.tit.map(t=>t.dias_aj)),st:s,stData:s?s.data:"",emps:[...o.emp].map(nomeE).join(", "),trat:clM&&tcm.has(o.cd)?tcm.get(o.cd).tit:[]};});
   const val={cliente:o=>o.nome.toLowerCase(),emp:o=>o.emps,atual:o=>o.v,anterior:o=>o.vb,delta:o=>o.delta??-Infinity,n:o=>o.n,atraso:o=>o.atraso,status:o=>o.stData};
   const f=val[TOPSORT.k];
   L.sort((x,y)=>{const p=f(x),q=f(y); const c=(typeof p==="string"?p.localeCompare(q,"pt-BR"):p-q); return c*TOPSORT.dir||y.atraso-x.atraso||y.v-x.v;});
@@ -777,7 +782,7 @@ function renderTop(){
   const cl=podeCl(), pend=pendentesCl();
   $("tTop").innerHTML=`<thead><tr><th>#</th>${th("cliente","Cliente","l")}${th("atual","Atual")}${th("anterior","Anterior")}${th("delta","Δ")}${th("n","Títulos")}${th("atraso","Maior atraso")}${th("status","Status da cobrança","l")}${cl?"<th></th>":""}</tr></thead><tbody>`+
     L.map((o,i)=>{const s=o.st, sj=o.tit.some(t=>t.subjudice);
-      return `<tr><td>${i+1}</td><td class="cl">${esc(o.nome)} ${sj?'<span class="tag sj">sub judice</span>':""}<span class="mini">${esc(o.emps)} · ${new Set(o.tit.map(t=>t.unid)).size} unid.</span></td><td>${fmtN(o.v)}</td><td>${o.vb?fmtN(o.vb):"novo"}</td>${o.vb?dV(o.v,o.vb):"<td></td>"}<td>${o.n}</td><td>${o.atraso} dias</td><td class="wrap">${s?`<b>${fmtD(s.data)}</b> · ${esc(s.texto)}`:"—"}</td>${cl?`<td>${o.tit.some(t=>pend[t.chave])?'<span class="tag pend" title="Classificação salva; entra no painel na próxima publicação">aguardando publicação</span> ':""}<button type="button" class="btnc" data-cl="${esc(o.cd)}">Classificar</button></td>`:""}</tr>`;}).join("")+"</tbody>";
+      return `<tr><td>${i+1}</td><td class="cl">${esc(o.nome)} ${sj?'<span class="tag sj">sub judice</span>':""}${o.trat&&o.trat.length?tagTrat(o.trat):""}<span class="mini">${esc(o.emps)} · ${new Set(o.tit.concat(o.trat||[]).map(t=>t.unid)).size} unid.${o.soTrat?" · só títulos já classificados":""}</span></td>${o.soTrat?'<td>—</td><td>—</td><td></td>':`<td>${fmtN(o.v)}</td><td>${o.vb?fmtN(o.vb):"novo"}</td>${o.vb?dV(o.v,o.vb):"<td></td>"}`}<td>${o.n}${o.trat&&o.trat.length?`<span class="mini">+${o.trat.length} classif.</span>`:""}</td><td>${o.atraso} dias</td><td class="wrap">${s?`<b>${fmtD(s.data)}</b> · ${esc(s.texto)}`:"—"}</td>${cl?`<td>${o.tit.some(t=>pend[t.chave])?'<span class="tag pend" title="Classificação salva; entra no painel na próxima publicação">aguardando publicação</span> ':""}<button type="button" class="btnc" data-cl="${esc(o.cd)}">Classificar</button></td>`:""}</tr>`;}).join("")+"</tbody>";
   $("tTop").querySelectorAll("button[data-cl]").forEach(b=>b.onclick=()=>abrirCl(b.dataset.cl));
   $("tTop").querySelectorAll("th[data-sort]").forEach(h=>h.onclick=()=>{const k=h.dataset.sort;
     TOPSORT=TOPSORT.k===k?{k,dir:-TOPSORT.dir}:{k,dir:(k==="cliente"?1:-1)}; renderTop();});
@@ -1007,11 +1012,14 @@ $("lnkChave").onclick=ev=>{ ev.preventDefault(); if(!D) return;
       CHAVE_CL=k; QUEM=q; try{ k?localStorage.setItem("inad-chave-class",k):localStorage.removeItem("inad-chave-class"); localStorage.setItem("inad-quem",q);}catch(e){}
       render(); toast(k?"Classificação liberada neste navegador.":"Chave removida deste navegador."); }); };
 function abrirCl(cd){
-  const o=porCliente(AT()).get(cd); if(!o) return; const sts=D.status_tratados||["Distrato","Pagamento em Trânsito","Renegociação","Outros"];
-  const tit=o.tit.slice().sort((x,y)=>x.venc.localeCompare(y.venc));
-  dlg(`Classificar · ${o.nome}`,`${esc([...o.emp].map(nomeE).join(", "))} · ${tit.length} título(s) em cobrança · ${fmtR(soma(tit))}`,
-    `<table><thead><tr><th class="l"><input type="checkbox" id="clsTodos" checked aria-label="Marcar todos"></th><th class="l">Documento · parcela</th><th>TC</th><th>Vencimento</th><th>Dias</th><th>Total</th></tr></thead><tbody>
-      ${tit.map((t,i)=>`<tr><td class="l"><input type="checkbox" class="clsT" data-i="${i}" checked aria-label="${esc(t.documento)} ${esc(t.parc)}"></td><td class="l">${esc(t.documento)} · ${esc(t.parc)}</td><td>${esc(t.tc)}</td><td>${fmtD(t.venc)}</td><td>${t.dias}</td><td>${fmtN(t.total)}</td></tr>`).join("")}</tbody></table>
+  const oc=porCliente(AT()).get(cd), ot=porCliente(TRCL()).get(cd); if(!oc&&!ot) return; const sts=D.status_tratados||["Distrato","Pagamento em Trânsito","Renegociação","Outros"];
+  const o=oc||ot, emp=new Set([...(oc?oc.emp:[]),...(ot?ot.emp:[])]);
+  const cob=(oc?oc.tit:[]).slice().sort((x,y)=>x.venc.localeCompare(y.venc)), jt=(ot?ot.tit:[]).slice().sort((x,y)=>x.venc.localeCompare(y.venc));
+  const tit=cob.concat(jt);
+  dlg(`Classificar · ${o.nome}`,`${esc([...emp].map(nomeE).join(", "))} · ${cob.length} título(s) em cobrança · ${fmtR(soma(cob))}${jt.length?` · ${jt.length} já classificado(s) · ${fmtR(soma(jt))}`:""}`,
+    `<table><thead><tr><th class="l"><input type="checkbox" id="clsTodos" ${cob.length?"checked":""} aria-label="Marcar todos"></th><th class="l">Documento · parcela</th><th>TC</th><th>Vencimento</th><th>Dias</th><th>Total</th><th class="l">Situação</th></tr></thead><tbody>
+      ${tit.map((t,i)=>{const ja=i>=cob.length; return `<tr${ja?' style="background:#f6f8f7"':""}><td class="l"><input type="checkbox" class="clsT" data-i="${i}" ${ja?"":"checked"} aria-label="${esc(t.documento)} ${esc(t.parc)}"></td><td class="l">${esc(t.documento)} · ${esc(t.parc)}</td><td>${esc(t.tc||"")}</td><td>${fmtD(t.venc)}</td><td>${t.dias??""}</td><td>${fmtN(t.total)}</td><td class="l">${ja?`<b>${esc(t.status||"sem status")}</b>`:"em cobrança"}</td></tr>`;}).join("")}</tbody></table>
+     ${jt.length?'<p class="foot" style="margin:6px 0 0">Os títulos já classificados vêm desmarcados; marque-os só se quiser mudar o status deles.</p>':""}
      <label for="clsSt">Status</label><select id="clsSt">${sts.map(x=>`<option>${esc(x)}</option>`).join("")}</select>
      <label for="clsObs">Observação</label><textarea id="clsObs" rows="3" maxlength="500" placeholder="Ex.: pagamento previsto para 10/12; acordo de renegociação em assinatura"></textarea>
      <p class="foot" style="margin-top:10px">Entra no painel em até uns 5 minutos e na aba Tratados da planilha da semana assim que ela estiver fechada no Excel (com o computador da Rafaela ligado). Na quinta, só Distrato passa para a semana nova; os outros voltam sem status.</p>`,
