@@ -135,8 +135,10 @@ def main():
 
     base_old = linhas(wbv[A_ATUAL])
     FICAM = {x.lower() for x in cfg.get("tratados_que_ficam", ["Distrato"])}
-    trat_ficam = [r for r in wbv[A_TRAT].iter_rows(min_row=2, values_only=True)
-                  if r and r[0] and len(r) > 27 and r[3] and str(r[27] or "").strip().lower() in FICAM]
+    trat_ficam, trat_sairam = [], []
+    for r in wbv[A_TRAT].iter_rows(min_row=2, values_only=True):
+        if not (r and r[0] and len(r) > 24 and r[3]): continue
+        (trat_ficam if len(r) > 27 and str(r[27] or "").strip().lower() in FICAM else trat_sairam).append(r)
     pos_old = {}
     for r in wbv[A_POS].iter_rows(min_row=2, values_only=True):
         if r and len(r) > 5 and r[2] and r[5]: pos_old[str(r[2]).strip().upper()] = str(r[5])
@@ -174,6 +176,17 @@ def main():
     base = sorted([r for r in vis if maior[r["Cd Cliente"]] > REGRA],
                   key=lambda r: (r["Nome Empresa"], r["Cliente"], r["Data vecto"]))
     cab_csv = list(rows[0].keys())
+    # Base Anterior = Base Atual da semana passada + tratados não-Distrato da semana passada (as classificações valem uma
+    # semana): assim o que foi pago entra como recuperado. Fica de fora quem continua em aberto no Sienge mas não voltou
+    # para a Base Atual (regra dos 10 dias), para não contar como recuperado um título ainda em aberto.
+    abertos_kv = {(chave(r["Documento"], r["Parc"]), r["Data vecto"][:10]) for r in rows}
+    na_base = {(chave(r["Documento"], r["Parc"]), r["Data vecto"][:10]) for r in base}
+    ja_old = {(chave(r[3], parc_texto(r[5])), dt_iso(r[0])) for r in base_old}
+    n_trat_ant = 0
+    for t in trat_sairam:
+        kv = (chave(t[3], parc_texto(t[5])), dt_iso(t[0]))
+        if kv in ja_old or chave(t[3], parc_texto(t[5])) in IGN or (kv in abertos_kv and kv not in na_base): continue
+        base_old.append(t); ja_old.add(kv); n_trat_ant += 1
 
     # ---- status da cobrança (PDF) ----
     status = {}
@@ -315,7 +328,11 @@ def main():
         wsp = wbv[a_pct]
         ref = wsp["N11"].value
         ref = ref.date() if isinstance(ref, datetime.datetime) else ref
-        if isinstance(ref, datetime.date) and (data.year, data.month) > (ref.year, ref.month):
+        m_ant = re.search(r"(\d{2})(\d{2})(\d{4})", f_ant.stem)
+        d_ant_pl = datetime.date(int(m_ant.group(3)), int(m_ant.group(2)), int(m_ant.group(1))) if m_ant else None
+        # vira na 2ª atualização do mês (a planilha anterior já é do mês novo): a 1ª semana do mês ainda fecha o mês anterior
+        if isinstance(ref, datetime.date) and (data.year, data.month) > (ref.year, ref.month) and d_ant_pl \
+           and (d_ant_pl.year, d_ant_pl.month) == (data.year, data.month):
             import gerar_dados, calendar
             pasta_b = pathlib.Path(arg("--boletagem") or (pathlib.Path(__file__).resolve().parent.parent / "entrada" / "boletagem"))
             esp = {}
@@ -415,7 +432,7 @@ def main():
     shutil.rmtree(tmp)
     destino.replace(saida)
     print(f"OK: {saida.name} | Base Atual {n_new} títulos R$ {sum(float(r['Total'] or 0) for r in base):,.2f} | "
-          f"Base Anterior {n_old} | Tratados: {len(mantidos)} Distratos mantidos (valores de hoje) + {len(novos_trat)} pelo painel; {len(sairam)} saíram do Sienge | Posição {len(vistos)} clientes ({'com' if status else 'sem'} PDF de cobrança) | "
+          f"Base Anterior {n_old} (inclui {n_trat_ant} tratados não-Distrato da semana passada) | Tratados: {len(mantidos)} Distratos mantidos (valores de hoje) + {len(novos_trat)} pelo painel; {len(sairam)} saíram do Sienge | Posição {len(vistos)} clientes ({'com' if status else 'sem'} PDF de cobrança) | "
           f"Variação Semanal coluna {nova}: " + ", ".join(f"{NOMES_EMP.get(k, k)} {v/1000:,.0f}" for k, v in tot.items()))
 
 

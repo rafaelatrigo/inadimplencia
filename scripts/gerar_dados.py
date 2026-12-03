@@ -554,6 +554,22 @@ def montar():
         if trat_ant: hist_trat[v0b["data_anterior"]] = trat_ant
     gravar_json(DADOS / "tratamento_semanal.json", hist_trat)
 
+    # ---- semana anterior também inclui os tratados não-Distrato dela (classificação vale uma semana): o que foi pago
+    #      conta como recuperado; o que continua em aberto o painel já desconta (abertos) ----
+    if plan and plan[3] and plan[2]:
+        lt_ant = lt if "lt" in locals() and lt is not None else tratados_da_planilha(plan[3])
+        ficam_a = {x.lower() for x in cfg.get("tratados_que_ficam", ["Distrato"])}
+        extra = [t for t in desambiguar(sem_ignorados(lt_ant or [])) if str(t.get("status") or "").lower() not in ficam_a
+                 and t.get("venc") and t["venc"] <= plan[2].isoformat()]
+        for v in visoes.values():
+            if v.get("data_anterior") != plan[2].isoformat(): continue
+            ja = {(t["chave"].split("#")[0], t["venc"]) for t in v["anterior"]}
+            novos = [dict(t, subjudice=False) for t in extra if (t["chave"].split("#")[0], t["venc"]) not in ja]
+            if novos:
+                dias_ajustado(novos)
+                v["anterior"] = v["anterior"] + [enxuto(t) for t in novos]
+                v["anterior_inclui_tratados"] = len(novos)
+
     todos = [t for v in visoes.values() for t in v["titulos"] + v["anterior"]]
     emps_cfg = cfg["empreendimentos"]
     extras = sorted({r["empresa"] for r in todos} - {e["empresa"] for e in emps_cfg})
