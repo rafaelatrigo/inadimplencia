@@ -611,8 +611,11 @@ def montar():
     if plan and plan[3] and plan[2]:
         lt_ant = lt if "lt" in locals() and lt is not None else tratados_da_planilha(plan[3])
         ficam_a = {x.lower() for x in cfg.get("tratados_que_ficam", ["Distrato"])}
+        # só conta como recuperado o tratado que saiu do Sienge por PAGAMENTO (Pagamento em Trânsito); Renegociação que
+        # some do Sienge foi substituída por títulos novos, não paga
+        rec_st = {x.lower() for x in cfg.get("recuperado_status_tratados", ["Pagamento em Trânsito"])}
         extra = [t for t in desambiguar(sem_ignorados(lt_ant or [])) if str(t.get("status") or "").lower() not in ficam_a
-                 and t.get("venc") and t["venc"] <= plan[2].isoformat()]
+                 and str(t.get("status") or "").lower() in rec_st and t.get("venc") and t["venc"] <= plan[2].isoformat()]
         for v in visoes.values():
             if v.get("data_anterior") != plan[2].isoformat(): continue
             ja = {(t["chave"].split("#")[0], t["venc"]) for t in v["anterior"]}
