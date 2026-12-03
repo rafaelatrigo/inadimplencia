@@ -1145,15 +1145,6 @@ function montarSlides(){
   // 2. empreendimentos
   const L=st.emps.map(e=>{const x=D.titulos.filter(t=>t.empresa===e), y=D.anterior.filter(t=>t.empresa===e); return {e,n:nomeE(e),a:soma(x),b:soma(y),qa:x.length,qb:y.length,ca:clientes(x)};}).sort((p,q)=>q.a-p.a);
   const mx=Math.max(1,...L.flatMap(l=>[l.a,l.b])), sub=L.filter(l=>l.a>l.b);
-  if(L.length>1) S.push(`<div class="sl">${topo("Concentração por Empreendimento")}
-    <div class="sl-kpis" style="grid-template-columns:repeat(${L.length+1},1fr)">${K("Em cobrança · total",mk(sa),vC.t,{dest:true,c:vC.c})}${L.map(l=>{const v=vs(l.a,l.b,dB);return K(l.n,mk(l.a),v.t,{c:v.c});}).join("")}</div>
-    <div class="sl-g" style="grid-template-columns:1.45fr 1fr">
-      ${P("Saldo por empreendimento","Atual × "+dB,L.map(l=>LIN(l.n,`${pc(l.a,sa)} do total`,mk(l.a),l.a/mx,`${l.qa} títulos · ${l.ca} clientes · em ${dB}: ${mk(l.b)} (${l.qa-l.qb>0?"+":""}${l.qa-l.qb} títulos)`,corS(l.e))).join("")+`<div class="sl-nota">Barra proporcional ao maior saldo.</div>`,{st:"min-height:488px"})}
-      ${P("Comentários executivos","",COM([
-        L[0]?`<b>${esc(L[0].n)}</b> concentra ${pc(L[0].a,sa)} do saldo em cobrança (${mk(L[0].a)}).`:"",
-        sub.length?`Saldo subiu em ${sub.map(l=>`${esc(l.n)} (+${mk(l.a-l.b)})`).join(", ")}.`:`Todos os empreendimentos tiveram queda de saldo sobre ${dB}.`,
-        L.filter(l=>l.a<l.b).length?`Maior queda: ${(()=>{const m=L.filter(l=>l.a<l.b).sort((p,q)=>(p.a-p.b)-(q.a-q.b))[0];return `${esc(m.n)} (−${mk(m.b-m.a)}, ${pc(m.b-m.a,m.b)})`;})()}.`:""]),{bege:true,st:"min-height:488px"})}
-    </div></div>`);
   // 3. recuperação
   const top9=rec.slice(0,7);
   S.push(`<div class="sl">${topo("Recuperação de Crédito")}
@@ -1162,10 +1153,10 @@ function montarSlides(){
       ${P("Títulos recuperados",rec.length>top9.length?`${top9.length} maiores de ${rec.length}`:"Valores em R$",`<table class="sl-t"><thead><tr><th class="l">Cliente</th><th class="l">Documento · parcela</th><th>Vencimento</th><th>Valor</th></tr></thead><tbody>
         ${top9.length?top9.map(t=>`<tr><td class="l">${esc(t.cliente)}<small>${esc(nomeE(t.empresa))}</small></td><td class="l">${esc(t.documento)} · ${esc(t.parc)}</td><td>${fmtD(t.venc)}</td><td class="b">${fmtN(t.total)}</td></tr>`).join(""):`<tr><td colspan="4" class="l">Nenhum título recuperado nesta semana.</td></tr>`}</tbody></table>`,{st:"min-height:488px"})}
       ${P("Comentários executivos","",COM([
-        `Foram recuperados <b>${mk(sr)}</b> na semana, ${pc(sr,sbr)} do saldo em cobrança de ${dB}, em ${rec.length} títulos de ${cli(rec)} clientes${rec[0]?`; o maior foi ${esc(rec[0].cliente)} (${mk(rec[0].total)})`:""}.`,
+        `Foram recuperados <b>${mk(sr)}</b> na semana, ${pc(sr,sbr)} do saldo de ${dB} (em cobrança + pagamento em trânsito), em ${rec.length} títulos de ${cli(rec)} clientes${rec[0]?`; o maior foi ${esc(rec[0].cliente)} (${mk(rec[0].total)})`:""}.`,
         `Aguardando compensação: <b>${mk(soma(pt)+soma(rn))}</b>, sendo ${mk(soma(rn))} em renegociação (${cli(rn)} clientes) e ${mk(soma(pt))} em pagamento em trânsito.`,
         `Distratos somam <b>${mk(soma(dist))}</b> em ${dist.length} títulos de ${cli(dist)} clientes.`,
-        `<span style="color:#7d8b86;font-size:12px">Recuperado = título que estava na base de ${dB}, foi pago e não está mais no Contas a Receber do Sienge.</span>`]),{bege:true,st:"min-height:488px"})}
+        `<span style="color:#7d8b86;font-size:12px">Recuperado = título que estava em cobrança ou em pagamento em trânsito em ${dB}, foi pago e não está mais no Contas a Receber do Sienge. Renegociação não conta.</span>`]),{bege:true,st:"min-height:488px"})}
     </div></div>`);
   // 4. aging + tipo
   const fa=FAIXAS.map(([n,f])=>{const x=a.filter(t=>!t.subjudice&&f(t)), y=b.filter(t=>!t.subjudice&&f(t)); return {n,a:soma(x),b:soma(y),q:x.length};});
