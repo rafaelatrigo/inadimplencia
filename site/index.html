@@ -1081,9 +1081,9 @@ const P=(tit,small,corpo,o={})=>`<article class="sl-p${o.bege?" bege":""}${o.cls
 const LIN=(nome,tag,valor,frac,sub,cor)=>`<div class="sl-lin"><div class="h"><b>${esc(nome)}${tag?`<span class="sl-tag">${esc(tag)}</span>`:""}</b><strong>${valor}</strong></div><div class="tr"><i style="width:${Math.max(.6,Math.min(100,frac*100))}%;background:${cor||"#004236"}"></i></div>${sub?`<div class="s">${sub}</div>`:""}</div>`;
 function BARS(itens,h,o={}){ const max=Math.max(1,...itens.flatMap(i=>[i.v,i.b||0]));
   return `<div class="sl-bars" style="height:${h+40}px">${itens.map(i=>`<div><strong>${i.txt}</strong>${o.par?`<div style="display:flex;gap:4px;align-items:flex-end;width:100%"><i style="height:${Math.max(3,h*i.v/max)}px;background:${i.cor||"#004236"}"></i><i class="ant" style="height:${Math.max(3,h*(i.b||0)/max)}px"></i></div>`:`<i style="height:${Math.max(3,h*i.v/max)}px;${i.cor?`background:${i.cor}`:""}"></i>`}<span>${i.lab}</span></div>`).join("")}</div>`; }
-function SBARS(itens,h,cores){ const max=Math.max(1,...itens.map(i=>i.seg.reduce((x,y)=>x+y,0)));
+function SBARS(itens,h,cores,compacto){ const max=Math.max(1,...itens.map(i=>i.seg.reduce((x,y)=>x+y,0)));
   return `<div class="sl-bars" style="height:${h+40}px">${itens.map(i=>{const t=i.seg.reduce((x,y)=>x+y,0); return `<div><strong>${mk0(t)}</strong><div style="display:flex;flex-direction:column-reverse;width:100%">${i.seg.map((v,k)=>`<i title="${cores[k][0]}: ${mk(v)}" style="height:${h*v/max}px;background:${cores[k][1]};border-radius:${k===i.seg.length-1?"5px 5px 0 0":"0"}"></i>`).join("")}</div><span>${i.lab}</span></div>`;}).join("")}</div>
-  <div style="display:flex;gap:14px;margin-top:8px;font-size:11px;color:#50615b">${cores.map(c=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${c[1]};margin-right:5px;vertical-align:-1px"></i>${c[0]}</span>`).join("")}</div>`; }
+  <div style="display:flex;flex-wrap:wrap;gap:${compacto?"4px 10px":"14px"};margin-top:8px;font-size:11px;color:#50615b">${cores.map(c=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${c[1]};margin-right:5px;vertical-align:-1px"></i>${c[0]}</span>`).join("")}</div>`; }
 const COM=ps=>`<div class="sl-com">${ps.filter(Boolean).map(p=>`<p>${p}</p>`).join("")}</div>`;
 function topo(tit){ const m=D.data_base.slice(0,7); return `<div class="sl-top"><div class="sl-pill">Semana ${fmtD(D.data_base)} · <span class="sl-n"></span></div><div class="sl-tr"><div class="sl-mes">${MESES_L[+m.slice(5)-1]}/${m.slice(0,4)} · ${st.emps.length===EMPS().length?"consolidado":esc(st.emps.map(nomeE).join(" + "))}</div><div class="sl-tit">${tit}</div></div></div>`; }
 function linhaSemS(W,H){
@@ -1125,7 +1125,9 @@ function montarSlides(){
   // 1. resumo
   const PL=st.emps.map(linhaPct).filter(Boolean), Tp=PL.reduce((t,l)=>({espAc:t.espAc+l.espAc,saldoAc:t.saldoAc+l.saldoAc,espMes:t.espMes+(l.espMes||0),saldoMes:t.saldoMes+l.saldoMes}),{espAc:0,saldoAc:0,espMes:0,saldoMes:0});
   const AGC=[["0–30 dias","#cfe0d9"],["31–60 dias","#8fb3a5"],["61–90 dias","#4f8574"],["> 90 dias","#004236"]], KF=["0","30","60","90"];
-  const agAtual=FAIXAS.map(([n,fx])=>soma(a.filter(fx)));
+  const agAtual=FAIXAS.map(([n,fx])=>soma(a.filter(fx))), agAnt=FAIXAS.map(([n,fx])=>soma(b.filter(fx)));
+  const agCmp=[{lab:dB,seg:agAnt},{lab:fmtD(D.data_base).slice(0,5),seg:agAtual}];
+  const faixaT=FAIXAS.map(([n,fx],i)=>({n,cor:AGC[i][1],a:agAtual[i],b:agAnt[i],qa:a.filter(fx).length}));
   const agS=(D.aging_semanal||[]).filter(w=>w.data<D.data_base).map(w=>({lab:fmtD(w.data).slice(0,5),seg:KF.map(k=>st.emps.reduce((x,e)=>x+((w.faixas[e]||{})[k]||0),0))}))
     .concat([{lab:fmtD(D.data_base).slice(0,5),seg:agAtual}]).slice(-8);
   const tiposR=[...new Set([...a.map(t=>t.tc),...b.map(t=>t.tc)])].map(tc=>({tc,a:soma(a.filter(t=>t.tc===tc)),b:soma(b.filter(t=>t.tc===tc)),q:a.filter(t=>t.tc===tc).length})).filter(l=>l.a||l.b).sort((p,q)=>q.a-p.a);
@@ -1138,9 +1140,12 @@ function montarSlides(){
         ${PL.map(l=>`<tr><td class="l">${esc(l.nome)}<small>${mesC(l.ini)} a ${mesC(l.fim)}</small></td><td>${mk(l.espAc)}</td><td>${mk(l.saldoAc)}</td><td class="b">${pc(l.saldoAc,l.espAc)}</td><td>${l.espMes==null?"—":mk(l.espMes)}</td><td>${mk(l.saldoMes)}</td><td class="b">${pc(l.saldoMes,l.espMes)}</td></tr>`).join("")}
         ${PL.length>1?`<tr class="tot"><td class="l">Consolidado</td><td>${mk(Tp.espAc)}</td><td>${mk(Tp.saldoAc)}</td><td>${pc(Tp.saldoAc,Tp.espAc)}</td><td>${mk(Tp.espMes)}</td><td>${mk(Tp.saldoMes)}</td><td>${pc(Tp.saldoMes,Tp.espMes)}</td></tr>`:""}</tbody></table>
 `,{cls:"sl-cmp"})}
-    <div class="sl-g" style="grid-template-columns:1.45fr 1fr;margin-top:12px">
-      ${P("Evolução da cobrança por faixa de atraso","R$ mil · "+agS.length+" semanas",SBARS(agS,128,AGC),{cls:"sl-cmp"})}
-      ${P("Tipo de título","Valores em R$ mil",tiposR.map(l=>LIN(TIPOS[l.tc]||l.tc,l.tc,mk(l.a),sa?l.a/sa:0,`${pc(l.a,sa)} do saldo · ${l.q} títulos · em ${dB}: ${mk(l.b)}`)).join(""),{cls:"sl-cmp"})}
+    <div class="sl-g" style="grid-template-columns:.8fr 1.35fr 1fr;margin-top:12px">
+      ${P("Faixa de atraso",`${dB} × ${fmtD(D.data_base).slice(0,5)} · R$ mil`,SBARS(agCmp,118,AGC,true),{cls:"sl-cmp"})}
+      ${P("Cobrança por faixa de dias","comparativo semanal · R$ mil",`<table class="sl-t"><thead><tr><th class="l">Faixa</th><th>${dB}</th><th>${fmtD(D.data_base).slice(0,5)}</th><th>Variação</th><th>% total</th></tr></thead><tbody>
+        ${faixaT.map(f=>`<tr><td class="l"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${f.cor};margin-right:6px"></i>${f.n}<small>${f.qa} tít.</small></td><td>${mk(f.b)}</td><td class="b">${mk(f.a)}</td><td style="color:${f.a-f.b>0.005?"var(--up)":f.a-f.b<-0.005?"var(--dn)":"inherit"};font-weight:700">${f.a-f.b>0?"+":f.a-f.b<0?"−":""}${mk(Math.abs(f.a-f.b))}</td><td>${pc(f.a,sa)}</td></tr>`).join("")}
+        <tr class="tot"><td class="l">Total</td><td>${mk(soma(b))}</td><td>${mk(sa)}</td><td>${sa-soma(b)>0?"+":sa-soma(b)<0?"−":""}${mk(Math.abs(sa-soma(b)))}</td><td>100%</td></tr></tbody></table>`,{cls:"sl-cmp"})}
+      ${P("Tipo de título","R$ mil",tiposR.map(l=>LIN(TIPOS[l.tc]||l.tc,l.tc,mk(l.a),sa?l.a/sa:0,`${pc(l.a,sa)} do saldo · ${l.q} tít. · em ${dB}: ${mk(l.b)}`)).join(""),{cls:"sl-cmp"})}
     </div></div>`);
   // 2. empreendimentos
   const L=st.emps.map(e=>{const x=D.titulos.filter(t=>t.empresa===e), y=D.anterior.filter(t=>t.empresa===e); return {e,n:nomeE(e),a:soma(x),b:soma(y),qa:x.length,qb:y.length,ca:clientes(x)};}).sort((p,q)=>q.a-p.a);
@@ -1148,15 +1153,23 @@ function montarSlides(){
   // 3. recuperação
   const top9=rec.slice(0,7);
   S.push(`<div class="sl">${topo("Recuperação de Crédito")}
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:-6px 0 4px">
+      <div style="grid-column:3/6;text-align:center">
+        <div style="display:inline-flex;align-items:baseline;gap:12px;background:#f4efe7;border:1.5px solid #e2d4bf;border-radius:999px;padding:5px 18px">
+          <span style="font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#8a6a45">Em tratamento</span>
+          <strong style="font-size:19px;font-weight:800;color:#004236;font-variant-numeric:tabular-nums">${mk(soma(pt)+soma(rn)+soma(dist))}</strong>
+          <em style="font-style:normal;font-size:12px;font-weight:700;color:#7d8b86">${pt.length+rn.length+dist.length} títulos · ${pc(soma(pt)+soma(rn)+soma(dist),soma(pt)+soma(rn)+soma(dist)+soma(a))} da inadimplência total</em></div>
+        <div style="height:9px;margin:3px 6px 0;border:2px solid #d9c6a8;border-bottom:none;border-radius:8px 8px 0 0"></div>
+      </div></div>
     <div class="sl-kpis" style="grid-template-columns:repeat(5,1fr)">${K("Recuperado na semana",mk(sr),`${rec.length} títulos · ${cli(rec)} clientes`,{dest:true})}${K("% recuperação",pc(sr,sbr),`do saldo de ${dB}`)}${K("Pagamento em trânsito",mk(soma(pt)),`${pt.length} títulos · ${cli(pt)} clientes`)}${K("Renegociação",mk(soma(rn)),`${rn.length} títulos · ${cli(rn)} clientes`)}${K("Distrato",mk(soma(dist)),`${dist.length} títulos · ${cli(dist)} clientes`)}</div>
     <div class="sl-g" style="grid-template-columns:1.75fr 1fr">
       ${P("Títulos recuperados",rec.length>top9.length?`${top9.length} maiores de ${rec.length}`:"Valores em R$",`<table class="sl-t"><thead><tr><th class="l">Cliente</th><th class="l">Documento · parcela</th><th>Vencimento</th><th>Valor</th></tr></thead><tbody>
-        ${top9.length?top9.map(t=>`<tr><td class="l">${esc(t.cliente)}<small>${esc(nomeE(t.empresa))}</small></td><td class="l">${esc(t.documento)} · ${esc(t.parc)}</td><td>${fmtD(t.venc)}</td><td class="b">${fmtN(t.total)}</td></tr>`).join(""):`<tr><td colspan="4" class="l">Nenhum título recuperado nesta semana.</td></tr>`}</tbody></table>`,{st:"min-height:488px"})}
+        ${top9.length?top9.map(t=>`<tr><td class="l">${esc(t.cliente)}<small>${esc(nomeE(t.empresa))}</small></td><td class="l">${esc(t.documento)} · ${esc(t.parc)}</td><td>${fmtD(t.venc)}</td><td class="b">${fmtN(t.total)}</td></tr>`).join(""):`<tr><td colspan="4" class="l">Nenhum título recuperado nesta semana.</td></tr>`}</tbody></table>`,{st:"min-height:420px",cls:"sl-cmp"})}
       ${P("Comentários executivos","",COM([
         `Foram recuperados <b>${mk(sr)}</b> na semana, ${pc(sr,sbr)} do saldo de ${dB} (em cobrança + pagamento em trânsito), em ${rec.length} títulos de ${cli(rec)} clientes${rec[0]?`; o maior foi ${esc(rec[0].cliente)} (${mk(rec[0].total)})`:""}.`,
         `Aguardando compensação: <b>${mk(soma(pt)+soma(rn))}</b>, sendo ${mk(soma(rn))} em renegociação (${cli(rn)} clientes) e ${mk(soma(pt))} em pagamento em trânsito.`,
         `Distratos somam <b>${mk(soma(dist))}</b> em ${dist.length} títulos de ${cli(dist)} clientes.`,
-        `<span style="color:#7d8b86;font-size:12px">Recuperado = título que estava em cobrança ou em pagamento em trânsito em ${dB}, foi pago e não está mais no Contas a Receber do Sienge. Renegociação não conta.</span>`]),{bege:true,st:"min-height:488px"})}
+        `<span style="color:#7d8b86;font-size:12px">Recuperado = título que estava em cobrança ou em pagamento em trânsito em ${dB}, foi pago e não está mais no Contas a Receber do Sienge. Renegociação não conta.</span>`]),{bege:true,st:"min-height:420px"})}
     </div></div>`);
   // 4. aging + tipo
   const fa=FAIXAS.map(([n,f])=>{const x=a.filter(t=>!t.subjudice&&f(t)), y=b.filter(t=>!t.subjudice&&f(t)); return {n,a:soma(x),b:soma(y),q:x.length};});
