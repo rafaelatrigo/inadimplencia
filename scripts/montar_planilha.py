@@ -229,7 +229,9 @@ def main():
             elif col == "F": v = parc_texto(v)
             elif col not in TEXTO and num(v) is not None: v = num(v)
             cs.append(cel(f"{col}{i}", v, es.get(col), forcar_texto=(col in TEXTO)))
-        cs.append(cel(f"Z{i}", r[25] if len(r) > 25 else None, es.get("Z")))
+        # Dias Ajustado como fórmula (igual à Base Atual): o valor copiado da planilha anterior pode vir vazio
+        # quando ela não foi salva pelo Excel (fórmula sem resultado guardado)
+        cs.append(formula(f"Z{i}", f"_xlfn.MAXIFS(O$2:O${n_old + 1},B$2:B${n_old + 1},B{i})", es.get("Z")))
         cs.append(cel(f"AA{i}", (r[26] if len(r) > 26 else None) or "Não", es.get("AA"), True))
         cs.append(formula(f"AB{i}", f'IF(COUNTIFS({q(A_TRAT)}D:D,D{i},{q(A_TRAT)}F:F,F{i})=0,"NÃO","SIM")', es.get("AB"), True))
         cs.append(formula(f"AC{i}", f'IF(COUNTIFS({q(A_ATUAL)}D$2:D${n_new + 1},D{i},{q(A_ATUAL)}F$2:F${n_new + 1},F{i})=0,"SIM","NÃO")', es.get("AC"), True))

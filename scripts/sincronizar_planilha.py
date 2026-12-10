@@ -106,7 +106,8 @@ def sincronizar(f, trat, removidos, saida):
     for rm in removidos:
         k = str(rm.get("chave", "")).split("#")[0]
         if k in k_trat and k not in painel and quando(rm.get("em")) > t_plan: desfeitos[k] = rm
-    if not (novos or mudados or desfeitos):
+    forcar = "--refazer-regra" in sys.argv
+    if not (novos or mudados or desfeitos or forcar):
         print(f"Nada a gravar em {f.name}."); return 0
 
     # ---- novas listas ----
@@ -123,6 +124,36 @@ def sincronizar(f, trat, removidos, saida):
         trat_final.append(r)
     sai = {kk(r) for r, _ in novos}
     base_final = [r for r in base if kk(r) not in sai] + [list(k_trat[k][:25]) + [None, "Não"] for k in desfeitos]
+    # ---- regra dos 10 dias refeita com os tratados de agora (igual ao painel): cliente só fica na Base Atual se
+    #      tiver algum título com mais de N dias que NÃO esteja classificado; os de até N dias acompanham ----
+    regra = int(cfg.get("regra_dias", 10))
+    k_tf = {kk(r) for r in trat_final}; ja = {kk(r) for r in base_final}
+    f_csv = None
+    if d0:
+        ent = pathlib.Path(__file__).resolve().parent.parent / cfg.get("pasta_entrada", "entrada")
+        cands = sorted(ent.glob(f"relatorio*{d0.isoformat()}*.csv")) if ent.is_dir() else []
+        f_csv = cands[-1] if cands else None
+    if f_csv:   # títulos do Sienge da semana que tinham ficado de fora pela regra e agora podem voltar
+        import csv as _csv
+        excl_tc = set(cfg.get("excluir_tc", []))
+        for r in _csv.DictReader(open(f_csv, encoding="utf-8-sig")):
+            k = chave(r["Documento"], r["Parc"])
+            if r["Data vecto"][:10] > d0.isoformat() or r["TC"] in excl_tc or k in IGN or k in k_tf or k in ja: continue
+            vals = list(r.values())[:25]
+            for j in (0, 10):
+                try: vals[j] = datetime.datetime.fromisoformat(vals[j][:10])
+                except Exception: pass
+            base_final.append(vals + [None, "Não"]); ja.add(k)
+    maior = {}
+    for r in base_final:
+        c = str(r[2]).split(".")[0].strip(); maior[c] = max(maior.get(c, 0), int(float(r[14] or 0)))
+    fora = [r for r in base_final if maior[str(r[2]).split(".")[0].strip()] <= regra]
+    base_final = [r for r in base_final if maior[str(r[2]).split(".")[0].strip()] > regra]
+    k_ini = {kk(r) for r in base}
+    fora = [r for r in fora if kk(r) in k_ini]
+    voltam = [r for r in base_final if kk(r) not in k_ini and kk(r) not in set(desfeitos)]
+    if fora: print(f"Regra dos {regra} dias: {len(fora)} título(s) saíram da Base Atual ({', '.join(sorted({str(r[1]) for r in fora}))})")
+    if voltam: print(f"Regra dos {regra} dias: {len(voltam)} título(s) voltaram para a Base Atual ({', '.join(sorted({str(r[1]) for r in voltam}))})")
     base_final.sort(key=lambda r: (str(r[24] or ""), str(r[1] or ""), str(r[0] or "")))
 
     tmp = saida.with_name(saida.stem + ".tmp.d")
